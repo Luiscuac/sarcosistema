@@ -20,6 +20,7 @@ from app.laboratorio.infrastructure.persistence.repository import SqlAlchemyExam
 from app.laboratorio.presentation.schemas import CrearPacienteRequest, PacienteResponse
 from sqlalchemy import text
 import json
+from app.shared.presentation.informes_permanentes import guardar_enlace_permanente
 
 router = APIRouter(prefix='/enfermeria', tags=['enfermeria'])
 
@@ -195,6 +196,7 @@ async def crear_receta_medica(paciente_id: int, datos: RecetaRequest,
          :diagnostico_secundario,CAST(:prestaciones AS jsonb),CAST(:medicamentos AS jsonb),
          :prescriptor,:costo_total,now()) RETURNING id'''), valores)).scalar_one()
     await db.execute(text("INSERT INTO public.auditoria_accion (fecha_hora,usuario_id,accion,entidad_afectada,referencia_registro) VALUES(now(),:u,'crear','receta_enfermeria',:r)"), {'u': usuario.id, 'r': str(receta_id)})
+    await guardar_enlace_permanente('receta', receta_id, db, usuario)
     return {'id': receta_id, 'estado': 'enviada_a_farmacia'}
 
 

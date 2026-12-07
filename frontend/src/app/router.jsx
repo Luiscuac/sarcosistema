@@ -24,6 +24,7 @@ import EnfermeriaPage from '../features/enfermeria/pages/EnfermeriaPage.jsx'
 import EnfermeriaInformePage from '../features/enfermeria/pages/EnfermeriaInformePage.jsx'
 import FarmaciaPage from '../features/enfermeria/pages/FarmaciaPage.jsx'
 import RayosXPage from '../features/rayos_x/asistente/pages/RayosXPage.jsx'
+import DescargaInformePage from '../features/consultas/pages/DescargaInformePage.jsx'
 // El personal de Rayos X (rayos_x) se encarga de todo el flujo: solicitud, imágenes e informe.
 const ROLES_RAYOS_X = ['rayos_x']
 
@@ -36,6 +37,7 @@ const router = createBrowserRouter(createRoutesFromElements(
   <>
         <Route path="/" element={<Navigate to="/inicio" replace />} />
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/descarga/informe/:token" element={<DescargaInformePage />} />
         <Route path="/inicio" element={
           <ProtectedRoute>
             {({ usuario, logout }) => <InicioPage usuario={usuario} logout={logout} />}

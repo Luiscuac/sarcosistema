@@ -8,6 +8,8 @@ import { iniciarDatos } from '../informe.js'
 import { useNotificacion } from '../../../shared/notifications/NotificationContext.jsx'
 import '../../laboratorio/pages/informe-solicitud.css'
 import Boton, { BotonEnlace } from '../../../shared/ui/Boton.jsx'
+import CompartirInformeQR from '../../../shared/ui/CompartirInformeQR.jsx'
+import { obtenerEnlaceInformePermanente } from '../../../shared/api/informesApi.js'
 
 /** Informe (borrador o publicado) listo para imprimir, como el informe final de Laboratorio. */
 export default function InformeEcografiaPage({ usuario, logout }) {
@@ -36,6 +38,7 @@ export default function InformeEcografiaPage({ usuario, logout }) {
         <p className="eco-informe-estado">{publicado ? 'Informe publicado' : 'Borrador: así se verá al publicarlo.'}</p>
         <div className="eco-informe-acciones">
           {!publicado && <BotonEnlace variante="secundario" to={`/ecografia/estudios/${estudioId}/registro`}>Seguir editando</BotonEnlace>}
+          {publicado && <CompartirInformeQR obtenerEnlace={() => obtenerEnlaceInformePermanente('ecografia', estudioId)} destinoImpresion=".eco-documento .eco-cabecera" />}
           <Boton onClick={imprimir}>Imprimir o guardar PDF</Boton>
         </div>
       </div>

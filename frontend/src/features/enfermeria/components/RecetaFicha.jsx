@@ -1,4 +1,6 @@
 import { formatearFecha, formatearFechaHora } from '../../../shared/utils/formatearFecha.js'
+import CompartirInformeQR from '../../../shared/ui/CompartirInformeQR.jsx'
+import { obtenerEnlaceInformePermanente } from '../../../shared/api/informesApi.js'
 import '../pages/enfermeria.css'
 
 export default function RecetaFicha({ receta, paciente, estado = 'Emitida' }) {
@@ -7,9 +9,11 @@ export default function RecetaFicha({ receta, paciente, estado = 'Emitida' }) {
     : formatearFecha(receta.fecha)
   const prescriptor = receta.prescriptor || receta.registrado_por || 'No indicado'
   return <article className="enf-panel enf-prescription-card">
-    <header className="enf-prescription-heading">
+    <header id={`receta-header-${receta.id}`} className="enf-prescription-heading">
       <div><span className="enf-prescription-kicker">RECETA MÉDICA</span><h2>{receta.numero_receta || `Receta #${receta.id}`}</h2></div>
-      <span className="enf-prescription-status">{estado}</span>
+      <div className="enf-prescription-actions"><span className="enf-prescription-status">{estado}</span>
+        <CompartirInformeQR obtenerEnlace={() => obtenerEnlaceInformePermanente('receta', receta.id)} destinoImpresion={`#receta-header-${receta.id}`} />
+      </div>
     </header>
     <dl className="enf-prescription-meta">
       {paciente && <div><dt>Paciente</dt><dd>{paciente}</dd></div>}

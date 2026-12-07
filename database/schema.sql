@@ -5291,3 +5291,55 @@ CREATE TABLE public.respaldo_ejecucion (
 --        'importacion_archivo','importacion_detalle',
 --        'politica_conservacion','respaldo_restauracion');
 -- (deberia devolver 0 filas)
+
+
+-- =====================================================================
+-- Enlaces QR permanentes: una copia queda ligada a su informe/version.
+-- =====================================================================
+
+CREATE TABLE IF NOT EXISTS public.informe_enlace_permanente (
+    id uuid PRIMARY KEY,
+    tipo text NOT NULL CHECK (tipo IN ('consulta','laboratorio','ecografia','receta')),
+    referencia_id bigint NOT NULL,
+    version_clave text NOT NULL,
+    copia_informe jsonb NOT NULL,
+    usuario_creacion_id bigint REFERENCES public.usuario(id) ON DELETE SET NULL,
+    creado_en timestamptz NOT NULL DEFAULT now(),
+    CONSTRAINT uq_informe_enlace_version UNIQUE (tipo, referencia_id, version_clave)
+);
+
+COMMENT ON TABLE public.informe_enlace_permanente IS
+    'Copias de informes publicadas mediante QR permanente; se eliminan al borrar el informe de origen.';
+
+CREATE OR REPLACE FUNCTION public.invalidar_enlaces_qr_informe()
+RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    IF TG_ARGV[0] = 'ecografia' THEN
+        DELETE FROM public.informe_enlace_permanente
+        WHERE tipo = 'ecografia' AND version_clave = OLD.id::text;
+    ELSE
+        DELETE FROM public.informe_enlace_permanente
+        WHERE tipo = TG_ARGV[0] AND referencia_id = OLD.id;
+    END IF;
+    RETURN OLD;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_invalidar_enlace_qr_consulta ON public.consulta;
+CREATE TRIGGER trg_invalidar_enlace_qr_consulta AFTER DELETE ON public.consulta
+FOR EACH ROW EXECUTE FUNCTION public.invalidar_enlaces_qr_informe('consulta');
+
+DROP TRIGGER IF EXISTS trg_invalidar_enlace_qr_laboratorio ON public.solicitud;
+CREATE TRIGGER trg_invalidar_enlace_qr_laboratorio AFTER DELETE ON public.solicitud
+FOR EACH ROW EXECUTE FUNCTION public.invalidar_enlaces_qr_informe('laboratorio');
+
+DROP TRIGGER IF EXISTS trg_invalidar_enlace_qr_ecografia ON public.informe_imagen;
+CREATE TRIGGER trg_invalidar_enlace_qr_ecografia AFTER DELETE ON public.informe_imagen
+FOR EACH ROW EXECUTE FUNCTION public.invalidar_enlaces_qr_informe('ecografia');
+
+DO $$ BEGIN
+    IF to_regclass('public.receta_enfermeria') IS NOT NULL THEN
+        EXECUTE 'DROP TRIGGER IF EXISTS trg_invalidar_enlace_qr_receta ON public.receta_enfermeria';
+        EXECUTE 'CREATE TRIGGER trg_invalidar_enlace_qr_receta AFTER DELETE ON public.receta_enfermeria FOR EACH ROW EXECUTE FUNCTION public.invalidar_enlaces_qr_informe(''receta'')';
+    END IF;
+END $$;

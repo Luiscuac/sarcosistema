@@ -16,6 +16,7 @@ from app.consultas.application.use_cases.extraer_datos_clinicos import ExtraerDa
 from app.consultas.application.ports.extractor_clinico import ErrorExtractor
 from app.consultas.infrastructure.ia.ollama import OllamaExtractor
 from app.config.settings import settings
+from app.shared.presentation.informes_permanentes import guardar_enlace_permanente
 from app.imagenes.application.use_cases.solicitar_ecografia import SolicitarEcografia
 from app.imagenes.domain.errors import SolicitudInvalida
 from app.imagenes.infrastructure.persistence.repositorio_ecografia import RepositorioImagenSql
@@ -150,4 +151,6 @@ async def registrar_consulta(
         raise HTTPException(422, str(exc)) from None
     if not nuevo:
         response.status_code = 200
+    if detalle.get('estado') == 'cerrada':
+        await guardar_enlace_permanente('consulta', detalle['id'], repo.db, usuario)
     return detalle

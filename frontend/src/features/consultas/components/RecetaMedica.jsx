@@ -8,6 +8,8 @@ import { useNotificacion } from '../../../shared/notifications/NotificationConte
 import { fecha } from '../utils/paciente.js'
 import Boton from '../../../shared/ui/Boton.jsx'
 import { fechaHoy, formatearFechaHora } from '../../../shared/utils/formatearFecha.js'
+import CompartirInformeQR from '../../../shared/ui/CompartirInformeQR.jsx'
+import { obtenerEnlaceInformePermanente } from '../../../shared/api/informesApi.js'
 
 const medicamentoVacio = () => ({ nombre_generico: '', forma_concentracion: '', indicaciones: '', cantidad_recetada: '' })
 
@@ -35,7 +37,10 @@ function InformeReceta({ receta, paciente }) {
         <h2>{receta.numero_receta || `Receta #${receta.id}`}</h2>
         <p>Emitida el {fechaEmision}</p>
       </div>
-      <Link className="med-prescription-back" to={`/consultas/pacientes/${paciente.id}?seccion=receta`}>Volver a recetas</Link>
+      <div className="med-prescription-report-actions">
+        <CompartirInformeQR obtenerEnlace={() => obtenerEnlaceInformePermanente('receta', receta.id)} destinoImpresion=".med-history-report-header" />
+        <Link className="med-prescription-back" to={`/consultas/pacientes/${paciente.id}?seccion=receta`}>Volver a recetas</Link>
+      </div>
     </header>
     <div className="med-history-report">
       <dl className="med-report-meta">

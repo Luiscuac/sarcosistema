@@ -1,6 +1,7 @@
 """Endpoints iniciales de paciente, catálogo y bandeja del laboratorio."""
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -39,6 +40,7 @@ from app.laboratorio.presentation.schemas import (
     ResultadoAreaAccionResponse,
     MedicoSolicitanteResponse,
 )
+from app.shared.presentation.informes_permanentes import guardar_enlace_permanente
 
 router = APIRouter(
     prefix="/laboratorio",
@@ -55,6 +57,25 @@ router_medico = APIRouter(
 
 def get_service(db: AsyncSession = Depends(get_db)) -> LaboratorioService:
     return LaboratorioService(SqlAlchemyExamenRepository(db))
+
+
+async def _intentar_enlace_informe_final(service, solicitud_id: int, usuario: Usuario) -> None:
+    db = getattr(getattr(service, 'repository', None), 'db', None)
+    if db is None:
+        return
+    try:
+        await guardar_enlace_permanente('laboratorio', solicitud_id, db, usuario)
+    except HTTPException as error:
+        if error.status_code != 404:
+            raise
+
+
+async def _solicitud_de_estudio(service, estudio_id: int) -> int | None:
+    db = getattr(getattr(service, 'repository', None), 'db', None)
+    if db is None:
+        return None
+    return (await db.execute(text('SELECT solicitud_id FROM public.estudio_solicitado WHERE id=:id'),
+                             {'id': estudio_id})).scalar_one_or_none()
 
 
 @router_medico.get("/pacientes/{paciente_id}/solicitudes", response_model=list[SolicitudDetalleResponse])
@@ -290,6 +311,7 @@ async def registrar_incidencias_solicitud(
             ),
             usuario.id,
         )
+        await _intentar_enlace_informe_final(service, solicitud_id, usuario)
         return IncidenciasRegistradasResponse(cantidad=cantidad)
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error)) from None
@@ -303,10 +325,14 @@ async def registrar_incidencia(
     service: LaboratorioService = Depends(get_service),
 ):
     try:
-        return await service.registrar_incidencia(
+        resultado = await service.registrar_incidencia(
             IncidenciaNueva(estudio_id, data.motivo, data.descripcion, data.responsable),
             usuario.id,
         )
+        solicitud_id = await _solicitud_de_estudio(service, estudio_id)
+        if solicitud_id is not None:
+            await _intentar_enlace_informe_final(service, solicitud_id, usuario)
+        return resultado
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error)) from None
 
@@ -358,7 +384,11 @@ async def publicar_resultado(
     service: LaboratorioService = Depends(get_service),
 ):
     try:
-        return await service.publicar_resultado(estudio_id, usuario.id, data.responsable_publicacion)
+        resultado = await service.publicar_resultado(estudio_id, usuario.id, data.responsable_publicacion)
+        solicitud_id = await _solicitud_de_estudio(service, estudio_id)
+        if solicitud_id is not None:
+            await _intentar_enlace_informe_final(service, solicitud_id, usuario)
+        return resultado
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error)) from None
 
@@ -402,6 +432,7 @@ async def publicar_resultados_area(
         resultados = await service.publicar_resultados_area(
             solicitud_id, area_codigo, tuple(data.estudio_ids), usuario.id, data.responsable,
         )
+        await _intentar_enlace_informe_final(service, solicitud_id, usuario)
         return {"cantidad": len(resultados), "estado": "publicado"}
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error)) from None

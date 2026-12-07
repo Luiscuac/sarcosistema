@@ -1,0 +1,17 @@
+.consulta-descarga-publica {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+  background: #f3f6f8;
+  color: #183044;
+}
+
+.consulta-descarga-publica section {
+  width: min(100%, 34rem);
+  padding: 2rem;
+  border-radius: 0.75rem;
+  background: white;
+  box-shadow: 0 0.5rem 2rem #18304418;
+}
+

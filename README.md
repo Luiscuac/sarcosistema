@@ -112,7 +112,17 @@ Para una base nueva, Docker Compose monta `database/schema.sql` como inicializac
 python -m alembic upgrade head
 ```
 
-La revisión inicial comprueba que el esquema base ya existe; las siguientes revisiones agregan cambios sin recrearlo. Hay veintidós revisiones y la cabecera es `20261116_0018` (lectura médica en la revisión de IA), que sigue a `20261115_0017` (triaje IA de Rayos X) y a `20261111_0016` (catálogo de Rayos X), unión de `20261109_0014` (recetas de enfermería) y `20261110_0015` (rangos de laboratorio); la migración de enfermería es `20261107_0013`. La correctiva verifica y materializa operaciones de Laboratorio/Ecografía omitidas por los dos historiales distribuidos de RAG. **En una instalación existente, revisar primero `python -m scripts.reconciliar_historial_imagenes` (solo lectura) y ensayar sobre una copia aislada.** Si hay dos cabezas originales de IA/Laboratorio, `upgrade head` directo no es el procedimiento compatible: el preparador completa la unión histórica mediante upgrades reales antes de la correctiva. Uso y evidencia: [`docs/integracion/2026-11-10-resultado-integracion.md`](docs/integracion/2026-11-10-resultado-integracion.md). No usar `stamp`, downgrade ni repetir `schema.sql` sobre una base existente; no borrar volúmenes. Las instrucciones de laboratorio están en `docs/laboratorio/migraciones.md`.
+La revisión inicial comprueba que el esquema base ya existe; las siguientes revisiones agregan cambios sin recrearlo. Hay veintitrés revisiones y la cabecera es `20261207_0023` (enlaces QR permanentes a informes), sobre `20261121_0022` (confirmación de tuberculosis), `20261117_0021` (unión de ecografía y radiología), `20261116_0018` (lectura médica en revisión IA), y `20261115_0017` (triaje IA de Rayos X). La correctiva verifica y materializa operaciones de Laboratorio/Ecografía omitidas por los dos historiales distribuidos de RAG. **En una instalación existente, revisar primero `python -m scripts.reconciliar_historial_imagenes` (solo lectura) y ensayar sobre una copia aislada.** Si hay dos cabezas originales de IA/Laboratorio, `upgrade head` directo no es el procedimiento compatible: el preparador completa la unión histórica mediante upgrades reales antes de la correctiva. Uso y evidencia: [`docs/integracion/2026-11-10-resultado-integracion.md`](docs/integracion/2026-11-10-resultado-integracion.md). No usar `stamp`, downgrade ni repetir `schema.sql` sobre una base existente; no borrar volúmenes. Las instrucciones de laboratorio están en `docs/laboratorio/migraciones.md`.
+
+#### Si la base es nueva y aparece vacía
+
+En el arranque local, `docker compose up -d db` crea el volumen `db_data`. Si ese volumen nunca tuvo una base, PostgreSQL ejecuta `database/schema.sql` automáticamente y crea la estructura inicial. Después, `alembic upgrade head` aplica las migraciones de la aplicación. **Eso deja el esquema listo, pero no crea usuarios, pacientes ni informes de demostración.** Si el volumen ya existía, Docker no vuelve a ejecutar `schema.sql`.
+
+Para iniciar sesión con datos ficticios, tras aplicar las migraciones ejecuta el preparador `python -m scripts.preparar_medico_demo` que aparece más abajo. Crea la cuenta `medico_demo` y un paciente ficticio. Guarda la contraseña en un archivo local cuya ruta muestra al terminar; léela con `Get-Content "RUTA_MOSTRADA"`. No crea una consulta ni otros informes: esos registros se hacen desde la aplicación. Los preparadores de las demás áreas crean cuentas ficticias de cada rol y también están listados más abajo.
+
+Si ya tienes un volumen o una base creada, no la trates como nueva aunque no veas pacientes en la aplicación: **no ejecutes de nuevo `schema.sql` ni borres el volumen**. Comprueba a qué base apunta `DATABASE_URL` y revisa sus revisiones con `python -m scripts.reconciliar_historial_imagenes`; este comando es de solo lectura si no se pasa `--aplicar`. Para una actualización, sigue la guía de integración y ensaya primero sobre una copia aislada.
+
+Esta sección describe preparación local. Las credenciales de Compose son de desarrollo; este README no documenta un despliegue de producción ni la creación de usuarios reales.
 
 Con el entorno activo y desde `backend`, verifica el esquema. Si necesitas una cuenta ficticia de Laboratorio, créala mediante el preparador:
 
@@ -180,6 +190,8 @@ Si no activaste `.venv`, sustituye los dos comandos `python -m ...` de la termin
 - Detener un servidor: `Ctrl+C` en su terminal; salir de `.venv`: `deactivate`.
 - Tras cambiar de rama, reinicia uvicorn manualmente. Si 8000 o 5173 están ocupados, identifica el proceso antes de detenerlo; no levantes una segunda instancia ni cierres procesos ajenos.
 
+Para probar desde un teléfono los QR de informes, ambos dispositivos deben estar en la misma red. Configura `frontend/.env` con `VITE_PUBLIC_APP_URL=http://IP_DEL_PC:5173` y `VITE_API_URL=http://IP_DEL_PC:8000`; en `backend/.env`, añade ese origen a `CORS_ORIGINS`. Inicia Vite con `npm run dev -- --host 0.0.0.0` y uvicorn con `--host 0.0.0.0`, y reinicia ambos tras cambiar la configuración. Cada QR abre únicamente la descarga PDF del informe seleccionado y permanece activo mientras se conserve ese informe.
+
 ## Activación en otras terminales
 
 Todos estos comandos se ejecutan desde `backend/`:
@@ -215,6 +227,12 @@ El rol `enfermeria` puede buscar pacientes y guardar registros de admisión como
 El servicio opcional de TorchXRayVision analiza archivos locales en CPU y devuelve puntuaciones experimentales, no diagnósticos ni probabilidades clínicas calibradas. Los pesos se preparan antes de usarlo; no se descargan durante inferencia. Instalación, muestras NIH con atribución y prueba visual sin red: [`docs/imagenes/fase-2-vision-local.md`](docs/imagenes/fase-2-vision-local.md).
 
 La integración conserva `/imagenes` para la bandeja de Ecografía del rol `imagenes` y agrega `/imagenes/rayos-x` para el médico solicitante: imagen autenticada, informe publicado de solo lectura, análisis controlado con RAG local y revisión explícita separada del diagnóstico. La API de asistencia está bajo `/imagenes/analisis`, separada de la clínica de Ecografía. Requiere habilitación optativa, modelos/corpus preparados y migraciones; no necesita un LLM ni carga Torch al arrancar los módulos manuales. Preparación, demostración ficticia, pruebas reales y límites de la verificación offline: [`docs/imagenes/integracion-local.md`](docs/imagenes/integracion-local.md).
+
+## QR de informes
+
+Al cerrar una consulta, publicar el informe final de laboratorio o ecografía, o guardar una receta publicada, el backend conserva una copia inmutable del informe y crea un enlace QR permanente. El botón **Mostrar QR** consulta ese enlace y presenta el código. Si el informe no tiene enlace todavía, lo crea al pulsarlo, siempre que el informe ya esté finalizado. El enlace descarga únicamente esa copia y queda invalidado cuando se elimina el informe de origen.
+
+Para que los teléfonos abran el frontend correcto, configura `VITE_PUBLIC_APP_URL` en `frontend/.env` con la URL pública del despliegue antes de compilar. Los informes finalizados antes de instalar la revisión `20261207_0023` recibirán su QR la primera vez que se pulse **Mostrar QR**.
 
 ## Pruebas y comprobaciones
 

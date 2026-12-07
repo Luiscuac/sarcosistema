@@ -12,6 +12,8 @@ import { describirEdad } from '../../../shared/utils/edad.js'
 import { formatearFecha, formatearFechaHora } from '../../../shared/utils/formatearFecha.js'
 import './informe-solicitud.css'
 import Boton from '../../../shared/ui/Boton.jsx'
+import CompartirInformeQR from '../../../shared/ui/CompartirInformeQR.jsx'
+import { obtenerEnlaceInformePermanente } from '../../../shared/api/informesApi.js'
 
 function FilaInforme({ fila, columnas }) {
   if (fila.tipo === 'estudio') return <tr className="lab-report-row-study"><th scope="rowgroup" colSpan={columnas}>{fila.nombre}</th></tr>
@@ -130,7 +132,10 @@ export default function InformeSolicitudPage({ usuario, logout, modoMedico = fal
           { texto: informe?.referencia ?? 'Solicitud', ruta: `/laboratorio/solicitudes/${solicitudId}` },
           { texto: 'Informe' },
         ]} />}
-      {informe && <Boton onClick={() => window.print()}>Imprimir o guardar PDF</Boton>}
+      {informe && <div className="lab-report-actions">
+        <CompartirInformeQR obtenerEnlace={() => obtenerEnlaceInformePermanente('laboratorio', solicitudId)} destinoImpresion=".lab-report-header" />
+        <Boton onClick={() => window.print()}>Imprimir o guardar PDF</Boton>
+      </div>}
     </div>
     {isLoading && <p>Cargando informe…</p>}
     {isError && <p role="alert" className="lab-report-error">{error?.response?.status === 409

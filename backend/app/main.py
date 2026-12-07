@@ -18,6 +18,7 @@ from app.imagenes.router import router as imagenes_router
 from app.laboratorio.presentation.routes.router import router as laboratorio_router
 from app.laboratorio.presentation.routes.router import router_medico as laboratorio_medico_router
 from app.shared.exceptions import registrar_manejadores_de_error
+from app.shared.presentation.informes_permanentes import router as informes_qr_router
 from app.config.settings import settings
 
 @asynccontextmanager
@@ -52,6 +53,7 @@ registrar_manejadores_de_error(app)
 app.include_router(laboratorio_router)
 app.include_router(laboratorio_medico_router)
 app.include_router(consultas_router)
+app.include_router(informes_qr_router)
 app.include_router(enfermeria_router)
 app.include_router(imagenes_router)
 app.include_router(accesos_router)

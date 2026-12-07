@@ -44,7 +44,7 @@ export default function AsistenteAdmision({ pacienteId, form, onCambiar, onEstad
     procesado.current.add(recorder.audio)
     const idOperacion = ++operacion.current
     controlador.current?.abort()
-    const controller = new AbortController()
+    const controller = new window.AbortController()
     controlador.current = controller
     setFase('transcribiendo')
     setError('')
@@ -72,7 +72,7 @@ export default function AsistenteAdmision({ pacienteId, form, onCambiar, onEstad
     if (ocupado || texto.trim().length < 2) return
     const idOperacion = ++operacion.current
     controlador.current?.abort()
-    const controller = new AbortController()
+    const controller = new window.AbortController()
     controlador.current = controller
     setError('')
     try {

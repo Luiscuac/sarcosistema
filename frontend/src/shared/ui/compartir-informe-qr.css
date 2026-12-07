@@ -1,0 +1,27 @@
+.consulta-qr-trigger { flex-shrink: 0; }
+.consulta-qr-dialog-content { padding: 18px 26px 24px; color: #183044; }
+.consulta-qr-dialog-content > p { margin: 0; }
+.consulta-qr-result { display: grid; justify-items: center; gap: 0.25rem; text-align: center; }
+.consulta-qr-result img { display: block; width: min(100%, 280px); height: auto; border: 0.5rem solid #fff; }
+.consulta-qr-result p { margin: 0.35rem 0 0; color: #526171; }
+.consulta-qr-error { margin: 0.75rem 0 0; color: #a12622; }
+.informe-qr-impresion { display: none; }
+
+@media print {
+  .consulta-qr-trigger, .lab-dialog-backdrop { display: none !important; }
+  .med-heading, .lab-report-header, .eco-cabecera, .enf-prescription-heading,
+  .med-history-report-header { position: relative; padding-right: 26mm !important; }
+  .informe-qr-impresion {
+    position: absolute;
+    top: 0;
+    right: 0;
+    display: block;
+    width: 22mm;
+    height: 22mm;
+  }
+  .informe-qr-impresion img { display: block; width: 100%; height: 100%; }
+}
+
+@media (max-width: 600px) {
+  .consulta-qr-dialog-content { padding: 16px 18px 22px; }
+}

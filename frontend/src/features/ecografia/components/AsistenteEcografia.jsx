@@ -68,7 +68,7 @@ export default function AsistenteEcografia({ estudioId, datos, onAplicar, onEsta
     const nombre = recorder.nombreAudio
     const idOperacion = ++operacion.current
     controlador.current?.abort()
-    const controller = new AbortController()
+    const controller = new window.AbortController()
     controlador.current = controller
     setFase('transcribiendo')
     setError('')
@@ -109,7 +109,7 @@ export default function AsistenteEcografia({ estudioId, datos, onAplicar, onEsta
     if (ocupado || pendientes || texto.trim().length < 2) return
     const idOperacion = ++operacion.current
     controlador.current?.abort()
-    const controller = new AbortController()
+    const controller = new window.AbortController()
     controlador.current = controller
     setError('')
     try {

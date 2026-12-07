@@ -40,13 +40,14 @@ from app.imagenes.presentation.schemas import (
 )
 from app.consultas.application.ports.extractor_clinico import ErrorExtractor
 from app.imagenes.infrastructure.ia.ecografia import OllamaEcografiaExtractor
+from app.shared.presentation.informes_permanentes import guardar_enlace_permanente
 
 # El prefijo /imagenes lo aplica app.imagenes.router (composición única del módulo).
 router = APIRouter(tags=['imagenes'])
 
-def _validar_rol(usuario: Usuario) -> None:
+def _validar_rol(usuario: Usuario, area: str = 'imágenes') -> None:
     if usuario.rol != 'imagenes':
-        raise HTTPException(status.HTTP_403_FORBIDDEN, 'Sin acceso a esta área de imágenes.')
+        raise HTTPException(status.HTTP_403_FORBIDDEN, f'Sin acceso a esta área de {area}.')
 
 
 def _es_ecografia(estudio) -> bool:
@@ -254,6 +255,9 @@ async def publicar_informe(
         raise HTTPException(status.HTTP_409_CONFLICT, str(error)) from None
     except SolicitudInvalida as error:
         raise HTTPException(422, str(error)) from None
+    db = getattr(repositorio, 'db', None)
+    if db is not None:
+        await guardar_enlace_permanente('ecografia', estudio_id, db, usuario)
     return ResultadoAccionResponse(
         estudio_id=estudio_id, estado='publicado', numero_version=informe.numero_version,
     )
