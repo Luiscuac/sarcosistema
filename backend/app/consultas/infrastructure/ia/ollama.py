@@ -35,7 +35,7 @@ class OllamaExtractor:
 
     async def extraer_estructurado(
         self, transcripcion: str, prompt: str, modelo_respuesta: type[TRespuesta],
-        esquema: dict | None = None,
+        esquema: dict | None = None, mensajes: list[dict[str, str]] | None = None,
     ) -> TRespuesta:
         try:
             await asyncio.wait_for(self._ocupado.acquire(), timeout=0.1)
@@ -48,8 +48,8 @@ class OllamaExtractor:
                     async with client.stream('POST', f'{self.url}/api/chat', json={
                         'model': self.modelo, 'stream': False,
                         'format': esquema or modelo_respuesta.model_json_schema(),
-                        'messages': [{'role': 'system', 'content': prompt},
-                                     {'role': 'user', 'content': transcripcion}],
+                        'messages': mensajes or [{'role': 'system', 'content': prompt},
+                                                 {'role': 'user', 'content': transcripcion}],
                         'options': {'temperature': 0, 'num_ctx': 8192, 'num_predict': 2400},
                         'keep_alive': '2m',
                     }) as response:

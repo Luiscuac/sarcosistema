@@ -71,6 +71,7 @@ const router = createBrowserRouter(createRoutesFromElements(
         {[
           ['/consultas', 'busqueda'],
           ['/consultas/pacientes/:pacienteId', 'ficha'],
+          ['/consultas/pacientes/:pacienteId/analisis', 'analisis_historial'],
           ['/consultas/pacientes/:pacienteId/nueva', 'nueva'],
           ['/consultas/pacientes/:pacienteId/recetas/nueva', 'receta_nueva'],
           ['/consultas/pacientes/:pacienteId/recetas/:recetaId', 'receta_detalle'],

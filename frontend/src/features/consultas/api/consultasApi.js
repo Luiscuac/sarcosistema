@@ -17,6 +17,8 @@ export const emitirRecetaMedica = async (pacienteId, datos) =>
   (await api.post(`/enfermeria/pacientes/${pacienteId}/recetas-medicas`, datos)).data
 export const extraerDatosClinicos = async (pacienteId, transcripcion, signal) =>
   (await api.post('/consultas/extraer-datos-clinicos', { paciente_id: Number(pacienteId), transcripcion }, { signal, timeout: 200000 })).data
+export const analizarHistorialConsultas = async (pacienteId, pregunta, conversacion = []) =>
+  (await api.post(`/consultas/pacientes/${pacienteId}/analisis-historial`, { pregunta, conversacion }, { timeout: 200000 })).data
 
 // Examenes complementarios de imagen (ecografias)
 export const obtenerCatalogoImagenes = async (modalidad = 'ecografia') => (await api.get('/consultas/catalogo-imagenes', { params: { modalidad } })).data

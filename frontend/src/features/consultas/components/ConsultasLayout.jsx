@@ -3,8 +3,9 @@ import '../pages/consultas.css'
 
 export default function ConsultasLayout({ usuario, logout, children, area = 'consultas' }) {
   const rayosX = area === 'rayos-x'
-  return <main className={`med-page${rayosX ? ' rx-page' : ''}`}>
-    <aside className="med-sidebar">
+  const analisis = area === 'analisis'
+  return <main className={`med-page${rayosX ? ' rx-page' : ''}${analisis ? ' med-page-analysis' : ''}`}>
+    {!analisis && <aside className="med-sidebar">
       <div className="med-sidebar-heading"><strong>SarcoSistema</strong><span>{rayosX ? 'RAYOS X · TÓRAX' : 'CONSULTA MÉDICA'}</span></div>
       <nav aria-label="Módulo médico">
         {rayosX ? <>
@@ -16,10 +17,10 @@ export default function ConsultasLayout({ usuario, logout, children, area = 'con
         </>}
       </nav>
       <button className="med-signout" type="button" onClick={logout}>Cerrar sesión</button>
-    </aside>
+    </aside>}
     <div className="med-main">
-      <header className="med-topbar"><span>{rayosX ? 'ESTUDIOS RADIOLÓGICOS' : 'CONSULTA EXTERNA'}</span><div><strong>{usuario.identificador_acceso}</strong></div></header>
-      <section className="med-content">{children}</section>
+      <header className="med-topbar"><span>{analisis ? 'ANÁLISIS DEL HISTORIAL' : rayosX ? 'ESTUDIOS RADIOLÓGICOS' : 'CONSULTA EXTERNA'}</span><div><strong>{usuario.identificador_acceso}</strong>{analisis && <button className="med-topbar-signout" type="button" onClick={logout}>Cerrar sesión</button>}</div></header>
+      <section className={`med-content${area === 'analisis' ? ' med-content-wide' : ''}`}>{children}</section>
     </div>
   </main>
 }

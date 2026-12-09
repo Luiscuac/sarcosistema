@@ -5,6 +5,29 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 from app.consultas.domain.extraccion import CampoClinico
 
 
+class MensajeAnalisis(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    role: str = Field(pattern='^(user|assistant)$')
+    content: str = Field(min_length=1, max_length=2000)
+
+
+class AnalisisHistorialRequest(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    pregunta: str = Field(min_length=2, max_length=2000)
+    conversacion: list[MensajeAnalisis] = Field(default_factory=list, max_length=6)
+
+    @field_validator('pregunta')
+    @classmethod
+    def pregunta_no_vacia(cls, value):
+        if len(value.strip()) < 2:
+            raise ValueError('Escribe una pregunta.')
+        return value.strip()
+
+
+class RespuestaAnalisisHistorial(BaseModel):
+    respuesta: str = Field(min_length=1, max_length=12000)
+
+
 NARRATIVAS = (
     'sintomas', 'enfermedad_actual', 'antecedentes', 'examen_fisico', 'hallazgos',
     'observaciones', 'evaluacion_clinica', 'diagnosticos_secundarios', 'tratamiento',

@@ -1,4 +1,5 @@
 .med-page { min-height: 100vh; display: grid; grid-template-columns: 224px minmax(0, 1fr); background: var(--surface); color: var(--ink); }
+.med-page-analysis { grid-template-columns:minmax(0,1fr); }
 .med-sidebar { position: sticky; top: 0; display: flex; flex-direction: column; height: 100vh; overflow-y: auto; background: #fff; border-right: 1px solid var(--line); }
 .med-sidebar-heading { height: 72px; display: grid; align-content: center; gap: 3px; padding: 0 22px; border-bottom: 1px solid var(--line); }
 .med-sidebar-heading strong { font-size: 16px; font-weight: 600; letter-spacing: -.02em; }
@@ -11,8 +12,11 @@
 .med-topbar { min-height: 72px; display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 0 32px; border-bottom: 1px solid var(--line); background: #fff; }
 .med-topbar > span { font-size: 11px; color: var(--muted); font-weight: 600; letter-spacing: .06em; }
 .med-topbar > div { display: flex; align-items: center; gap: 12px; font-size: 12px; }
+.med-topbar-signout { padding:7px 10px; border:1px solid var(--line); border-radius:6px; background:#fff; color:var(--label); font:inherit; font-size:11px; cursor:pointer; }
+.med-topbar-signout:hover { border-color:var(--brand-line); color:var(--brand); }
 .med-main { min-width: 0; }
 .med-content { max-width: 1480px; margin: 0 auto; padding: 34px 36px 48px; }
+.med-content.med-content-wide { max-width:none; padding:22px 30px 26px; }
 .med-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; margin-bottom: 28px; }
 .med-heading h1 { margin: 0; padding-left: 12px; border-left: 3px solid var(--brand); font-size: 22px; line-height: 1.25; font-weight: 600; }
 .med-heading p:not(.med-eyebrow) { margin: 10px 0 0 15px; font-size: 12px; color: var(--muted); }
@@ -57,7 +61,57 @@
 .med-lab-result-meta { margin:10px 0; color:var(--muted); font-size:11px; }
 .med-lab-result-details .med-table-wrap { margin-top:8px; }
 .med-lab-result-observations { margin:10px 0 0; font-size:12px; line-height:1.5; white-space:pre-wrap; }
-@media (max-width: 620px) { .med-lab-request-row { grid-template-columns: minmax(0,1fr) auto; gap: 10px; } .med-lab-status { justify-self: end; } .med-lab-report-button { grid-column: 1 / -1; justify-self: stretch; } }
+.med-analysis-page { display:flex; flex-direction:column; min-height:calc(100vh - 130px); width:100%; }
+.med-analysis-top { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 16px; color:var(--muted); font-size:10px; font-weight:700; letter-spacing:.08em; }
+.med-analysis-top a { color:var(--brand); font-size:12px; font-weight:500; letter-spacing:normal; text-decoration:none; }
+.med-analysis-patient { display:flex; align-items:flex-end; justify-content:space-between; gap:16px; padding-bottom:18px; border-bottom:1px solid var(--line); }
+.med-analysis-patient h1 { margin:0; font-size:22px; font-weight:600; }
+.med-analysis-patient > div > span { display:block; margin-top:6px; color:var(--muted); font-size:11px; }
+.med-analysis-scope { padding:6px 9px; border-radius:999px; background:var(--brand-soft); color:var(--brand); font-size:10px; }
+.med-chat-workspace { display:grid; flex:1; grid-template-columns:250px minmax(0,1fr); gap:24px; min-height:0; padding-top:16px; }
+.med-chat-history { display:flex; flex-direction:column; align-self:stretch; min-height:0; padding:14px 10px; border:1px solid var(--line); border-radius:10px; background:#fff; }
+.med-chat-history-heading { display:flex; flex-direction:column; gap:3px; padding:2px 8px 12px; }
+.med-chat-history-heading strong { font-size:12px; }
+.med-chat-history-heading small { color:var(--muted); font-size:10px; }
+.med-chat-new { min-height:36px; border:1px solid var(--brand-line); border-radius:7px; background:var(--brand-soft); color:var(--brand); font:inherit; font-size:11px; font-weight:600; cursor:pointer; }
+.med-chat-new:disabled { opacity:.55; cursor:not-allowed; }
+.med-chat-history-list { display:grid; align-content:start; gap:4px; margin-top:12px; overflow-y:auto; }
+.med-chat-history-list button { display:flex; align-items:center; gap:8px; min-width:0; padding:9px 8px; border:0; border-radius:6px; background:transparent; color:var(--label); font:inherit; font-size:11px; text-align:left; text-overflow:ellipsis; white-space:nowrap; overflow:hidden; cursor:pointer; }
+.med-chat-history-list button span { flex:0 0 auto; color:var(--muted); }
+.med-chat-history-list button:hover, .med-chat-history-list button.active { background:var(--brand-soft); color:var(--brand); }
+.med-chat-history-list button:disabled { cursor:wait; }
+.med-history-chat { display:flex; flex-direction:column; min-width:0; min-height:0; }
+.med-chat-heading { display:flex; align-items:center; justify-content:space-between; gap:14px; margin-bottom:14px; }
+.med-chat-heading h2 { margin:0; font-size:16px; font-weight:600; }
+.med-patient-actions { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:10px; }
+.med-analysis-button { display:inline-flex; align-items:center; min-height:40px; padding:9px 15px; border:1px solid var(--brand); border-radius:7px; background:#fff; color:var(--brand); font:inherit; font-size:12px; font-weight:650; text-decoration:none; cursor:pointer; }
+.med-analysis-button:hover { background:var(--brand-soft); }
+.med-history-chat .med-eyebrow { margin-bottom:5px; }
+.med-chat-clear { border:0; background:transparent; color:var(--brand); font:inherit; font-size:12px; cursor:pointer; }
+.med-chat-scope { margin:0 0 16px; color:var(--muted); font-size:12px; line-height:1.5; }
+.med-chat-messages { display:grid; flex:1; align-content:start; gap:16px; min-height:280px; max-height:calc(100vh - 440px); overflow-y:auto; padding:18px; border:1px solid var(--line); border-radius:10px; background:var(--surface); }
+.med-chat-empty { display:grid; justify-items:center; gap:8px; padding:30px 12px; color:var(--muted); text-align:center; }
+.med-chat-empty > span { display:grid; place-items:center; width:38px; height:38px; border-radius:50%; background:var(--brand-soft); color:var(--brand); font-size:20px; }
+.med-chat-empty p { margin:0; color:var(--ink); font-size:14px; font-weight:600; }
+.med-chat-empty small { font-size:12px; }
+.med-chat-message { display:flex; align-items:flex-start; gap:10px; min-width:0; }
+.med-chat-message-user { justify-content:flex-end; }
+.med-chat-message-user p { max-width:min(78%,700px); margin:0; padding:11px 14px; border:1px solid var(--brand-line); border-radius:14px 14px 3px 14px; background:var(--brand-soft); color:var(--ink); font-size:13px; line-height:1.6; white-space:pre-wrap; overflow-wrap:anywhere; }
+.med-chat-avatar { display:grid; flex:0 0 30px; place-items:center; width:30px; height:30px; border-radius:50%; background:#fff; color:var(--brand); font-size:14px; font-weight:700; }
+.med-chat-message-assistant > div { min-width:0; max-width:850px; padding:11px 14px; border:1px solid var(--line); border-radius:3px 14px 14px 14px; background:#fff; }
+.med-chat-message-assistant > div > p { margin:3px 0 0; color:var(--ink); font-size:13px; line-height:1.7; white-space:pre-wrap; overflow-wrap:anywhere; }
+.med-chat-sources { display:grid; gap:5px; margin-top:12px; padding:10px 12px; border-left:2px solid var(--brand-line); color:var(--muted); font-size:11px; }
+.med-chat-sources strong { color:var(--brand); font-size:11px; }
+.med-chat-sources > span { overflow-wrap:anywhere; }
+.med-chat-thinking { display:flex; align-items:center; gap:10px; color:var(--muted); font-size:12px; }
+.med-chat-error { margin:12px 0 0; color:var(--danger-text); font-size:12px; }
+.med-chat-form { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px 10px; margin-top:12px; padding:10px; border:1px solid var(--line); border-radius:10px; background:#fff; }
+.med-chat-form textarea { width:100%; min-height:48px; max-height:180px; resize:vertical; border:0; outline:0; color:var(--ink); font:inherit; font-size:13px; line-height:1.5; }
+.med-chat-form button { align-self:end; min-width:82px; min-height:38px; border:0; border-radius:7px; background:var(--brand); color:#fff; font:inherit; font-size:12px; font-weight:600; cursor:pointer; }
+.med-chat-form button:disabled { opacity:.55; cursor:not-allowed; }
+.med-chat-form small { grid-column:1/-1; color:var(--muted); font-size:10px; }
+.visually-hidden { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+@media (max-width: 700px) { .med-content.med-content-wide { padding:18px 14px 20px; } .med-analysis-page { min-height:calc(100vh - 100px); } .med-chat-workspace { grid-template-columns:1fr; gap:12px; } .med-chat-history { padding:10px; } .med-chat-history-heading { display:none; } .med-chat-new { align-self:flex-start; padding:0 12px; } .med-chat-history-list { display:flex; max-width:100%; overflow-x:auto; overflow-y:hidden; margin-top:8px; } .med-chat-history-list button { flex:0 0 auto; max-width:220px; border:1px solid var(--line); } .med-chat-messages { min-height:240px; max-height:calc(100vh - 430px); padding:12px; } .med-lab-request-row { grid-template-columns: minmax(0,1fr) auto; gap: 10px; } .med-lab-status { justify-self: end; } .med-lab-report-button { grid-column: 1 / -1; justify-self: stretch; } }
 .med-pagination { display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding: 14px 22px; font-size: 11px; color: var(--muted); }
 .med-pagination button, .med-form-actions > button:not(.primary-button) { border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--brand); padding: 8px 11px; font: inherit; font-size: 11px; text-decoration: none; }
 .med-pagination button:disabled { opacity: .5; }

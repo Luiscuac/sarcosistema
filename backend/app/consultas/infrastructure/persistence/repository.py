@@ -90,6 +90,17 @@ class SqlAlchemyConsultaRepository:
         return {'items': [presentar_consulta(fila) for fila in filas], 'total': total,
                 'pagina': pagina, 'limite': limite}
 
+    async def listar_consultas_para_analisis(self, paciente_id: int):
+        filas = (await self.db.execute(text(f'''
+            SELECT {CONSULTA_CAMPOS} FROM public.consulta c
+            JOIN public.medico m ON m.id = c.medico_id
+            JOIN public.trabajador t ON t.id = m.trabajador_id
+            JOIN public.paciente p ON p.id = c.paciente_id
+            WHERE c.paciente_id = :id
+            ORDER BY c.fecha_hora_inicio DESC, c.id DESC
+        '''), {'id': paciente_id})).mappings().all()
+        return [presentar_consulta(fila) for fila in filas]
+
     async def obtener_consulta(self, id: int):
         fila = (await self.db.execute(text(f'''
             SELECT {CONSULTA_CAMPOS} FROM public.consulta c

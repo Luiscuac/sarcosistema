@@ -100,7 +100,10 @@ export default function PacienteFicha({ id, usuario }) {
   const esDemo = paciente.data.codigo_paciente === 'PAC-DEMO-CONSULTA-001'
   return <>
     <NavegacionPagina volverA="/consultas" textoVolver="Volver a pacientes" migas={[{ texto: 'Pacientes', ruta: '/consultas' }, { texto: paciente.data.nombre_completo }]} />
-    <div className="med-heading"><div><p className="med-eyebrow">FICHA CLÍNICA</p><h1>{paciente.data.nombre_completo}</h1></div><Link className="primary-button med-button-link" to={`/consultas/pacientes/${id}/nueva`}>+ Nueva consulta</Link></div>
+    <div className="med-heading"><div><p className="med-eyebrow">FICHA CLÍNICA</p><h1>{paciente.data.nombre_completo}</h1></div><div className="med-patient-actions">
+      <Link className="med-analysis-button" to={`/consultas/pacientes/${id}/analisis`}>✳ Analizar historial con IA</Link>
+      <Link className="primary-button med-button-link" to={`/consultas/pacientes/${id}/nueva`}>+ Nueva consulta</Link>
+    </div></div>
     <IdentidadPaciente paciente={paciente.data} />
     <nav className="med-patient-tabs" role="tablist" aria-label="Secciones de la ficha del paciente">
       {[
