@@ -4,7 +4,6 @@ from app.consultas.application.ports.analizador_historial import AnalizadorHisto
 from app.consultas.application.ports.historial_clinico_repository import HistorialClinicoRepository
 from app.consultas.application.services.contexto_historial import (
     construir_contexto_seleccionado, preparar_candidatos,
-    tipos_de_documento, tipos_prioritarios_pregunta,
 )
 
 
@@ -26,22 +25,9 @@ class AnalizarHistorial:
         seleccion_ia = await analizador.seleccionar_fuentes_historial(
             candidatos.texto, pregunta, conversacion
         )
-        claves_seleccionadas = list(seleccion_ia.claves)
-        tipos_preguntados = set(tipos_prioritarios_pregunta(pregunta))
-        if tipos_preguntados:
-            claves_seleccionadas.extend(
-                f"{doc['tipo']}:{doc['id']}" for doc in candidatos.documentos
-                if tipos_de_documento(doc) & tipos_preguntados
-            )
-        contexto = construir_contexto_seleccionado(candidatos.documentos, claves_seleccionadas)
-        # El selector puede devolver claves vacías o inválidas aunque el paciente
-        # sí tenga documentos. En ese caso usamos los candidatos acotados para no
-        # responder que falta acceso a evidencia que sí recuperó el repositorio.
-        if candidatos.documentos and not contexto.fuentes:
-            claves_candidatas = [f"{doc['tipo']}:{doc['id']}" for doc in candidatos.documentos]
-            contexto = construir_contexto_seleccionado(
-                candidatos.documentos, claves_candidatas
-            )
+        contexto = construir_contexto_seleccionado(
+            candidatos.documentos, seleccion_ia.claves
+        )
         resultado = await analizador.analizar_historial(
             contexto.texto, pregunta, conversacion
         )

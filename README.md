@@ -255,5 +255,11 @@ npm run build
 ```
 
 No confundas “el entorno se activó” con “el backend y la base están funcionando”: son comprobaciones distintas.
-# Probar qwen2.5
+# Modelos Locales
+- qwen2.5:3b
+ollama pull qwen2.5:3b
+- gemma4:12b
+ollama pull gemma4:12b
+# Probar modelos
 ollama run qwen2.5:3b
+ollama run gemma4:12b

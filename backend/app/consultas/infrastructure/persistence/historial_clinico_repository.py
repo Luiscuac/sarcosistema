@@ -120,7 +120,7 @@ class SqlAlchemyHistorialClinicoRepository:
                 WHERE v.estado IN ('publicado', 'rectificado')
                 ORDER BY r.estudio_id, v.numero_version DESC
             )
-            SELECT e.id AS estudio_id, e.referencia, s.fecha_solicitud,
+            SELECT e.id AS estudio_id, e.referencia, s.id AS solicitud_id, s.fecha_solicitud,
                 s.diagnostico_principal, t.nombre AS estudio_nombre,
                 v.fecha_hora_publicacion,
                 v.observaciones_generales, p.nombre AS parametro,
@@ -145,7 +145,7 @@ class SqlAlchemyHistorialClinicoRepository:
             documento = agrupados.setdefault(clave, {
                 'id': clave, 'tipo': 'laboratorio', 'fecha': fila['fecha_hora_publicacion'] or fila['fecha_solicitud'],
                 'titulo': f"Laboratorio · {fila['estudio_nombre']}",
-                'referencia': fila['referencia'], 'motivo': None,
+                'referencia': fila['referencia'], 'solicitud_id': fila['solicitud_id'], 'motivo': None,
                 'lineas': [f"Estudio: {fila['estudio_nombre']}",
                            f"Fecha de solicitud: {fila['fecha_solicitud']}"] + (
                                [f"Diagnóstico de solicitud: {fila['diagnostico_principal']}"]

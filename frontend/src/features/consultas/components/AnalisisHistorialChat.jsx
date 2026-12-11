@@ -1,5 +1,18 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { analizarHistorialConsultas, obtenerConversacionesAnalisis } from '../api/consultasApi.js'
+
+function rutaFuente(fuente, pacienteId) {
+  switch (fuente.tipo) {
+    case 'consulta': return `/consultas/${fuente.id}`
+    case 'laboratorio': return fuente.solicitud_id
+      ? `/consultas/pacientes/${pacienteId}/laboratorio/${fuente.solicitud_id}/informe` : null
+    case 'ecografia': return `/consultas/pacientes/${pacienteId}/ecografias/${fuente.id}/informe`
+    case 'rayos_x': return `/consultas/pacientes/${pacienteId}/rayos-x/${fuente.id}/informe`
+    case 'receta_enfermeria': return `/consultas/pacientes/${pacienteId}/recetas/${fuente.id}`
+    default: return null
+  }
+}
 
 export default function AnalisisHistorialChat({ pacienteId }) {
   const [pregunta, setPregunta] = useState('')
@@ -10,8 +23,14 @@ export default function AnalisisHistorialChat({ pacienteId }) {
   const [cargando, setCargando] = useState(false)
   const [cargandoConversaciones, setCargandoConversaciones] = useState(true)
   const [error, setError] = useState('')
+  const mensajesRef = useRef(null)
   const conversacionActiva = conversaciones.find(({ id }) => id === conversacionActivaId)
   const mensajes = conversacionActiva?.mensajes ?? []
+
+  useEffect(() => {
+    const contenedor = mensajesRef.current
+    if (contenedor) contenedor.scrollTop = contenedor.scrollHeight
+  }, [conversacionActivaId, mensajes.length])
 
   useEffect(() => {
     let vigente = true
@@ -54,9 +73,20 @@ export default function AnalisisHistorialChat({ pacienteId }) {
     if (texto.length < 2 || cargando) return
     const idConversacion = conversacionActivaId
     const persistidaId = conversacionActiva?.persistidaId ?? null
+    const mensajeUsuarioId = `usuario-${Date.now()}`
+    const mensajePendienteId = `pendiente-${Date.now()}`
     setPregunta('')
     setError('')
     setCargando(true)
+    setConversaciones((actuales) => actuales.map((conversacion) => conversacion.id === idConversacion
+      ? { ...conversacion,
+        titulo: conversacion.mensajes.length === 0 ? texto.slice(0, 38) : conversacion.titulo,
+        mensajes: [...conversacion.mensajes,
+          { id: mensajeUsuarioId, role: 'user', content: texto },
+          { id: mensajePendienteId, role: 'assistant', content: 'Analizando tu pregunta y preparando la respuesta…', pendiente: true },
+        ],
+      }
+      : conversacion))
     try {
       const resultado = await analizarHistorialConsultas(pacienteId, texto, persistidaId)
       const respuesta = {
@@ -69,12 +99,16 @@ export default function AnalisisHistorialChat({ pacienteId }) {
       setConversaciones((actuales) => actuales.map((conversacion) => conversacion.id === idConversacion
         ? { ...conversacion, id: resultado.conversacion_id,
           persistidaId: resultado.conversacion_id,
-          titulo: conversacion.mensajes.length === 0 ? texto.slice(0, 38) : conversacion.titulo,
-          mensajes: [...conversacion.mensajes, { role: 'user', content: texto }, respuesta],
+          mensajes: conversacion.mensajes.map((mensaje) => mensaje.id === mensajePendienteId
+            ? respuesta : mensaje),
         }
         : conversacion))
       setConversacionActivaId(resultado.conversacion_id)
     } catch {
+      setConversaciones((actuales) => actuales.map((conversacion) => conversacion.id === idConversacion
+        ? { ...conversacion, mensajes: conversacion.mensajes.filter((mensaje) =>
+          mensaje.id !== mensajeUsuarioId && mensaje.id !== mensajePendienteId) }
+        : conversacion))
       setPregunta(texto)
       setError('No se pudo analizar el historial. Comprueba que Ollama esté disponible y vuelve a intentarlo.')
     } finally {
@@ -98,14 +132,20 @@ export default function AnalisisHistorialChat({ pacienteId }) {
     <section className="med-history-chat" aria-labelledby="history-chat-title">
     <div className="med-chat-heading"><div><p className="med-eyebrow">ASISTENTE LOCAL · QWEN</p><h2 id="history-chat-title">Análisis del historial</h2></div></div>
     <p className="med-chat-scope">Analiza consultas, resultados e informes publicados y recetas registradas. Solo utiliza el texto de los informes; no analiza las imágenes.</p>
-    <div className="med-chat-messages" aria-live="polite">
+    <div className="med-chat-messages" aria-live="polite" ref={mensajesRef}>
       {mensajes.length === 0 && <div className="med-chat-empty"><span aria-hidden="true">✳</span><p>Explora la evolución clínica con una pregunta</p><small>Por ejemplo: «¿Qué síntomas se repiten en sus consultas?»</small></div>}
       {mensajes.map((mensaje, index) => mensaje.role === 'user'
         ? <div className="med-chat-message med-chat-message-user" key={`${index}-${mensaje.content}`}><span className="med-chat-avatar">M</span><p>{mensaje.content}</p></div>
+        : mensaje.pendiente ? <div className="med-chat-thinking" role="status" key={mensaje.id}><span className="med-chat-avatar" aria-hidden="true">IA</span>{mensaje.content}</div>
         : <div className="med-chat-message med-chat-message-assistant" key={`${index}-${mensaje.content}`}><span className="med-chat-avatar" aria-hidden="true">✳</span><div><p>{mensaje.content}</p>{mensaje.fuentes && <div className="med-chat-sources"><strong>Fuentes relevantes incluidas: {mensaje.consultasAnalizadas} de {mensaje.consultasRelevantes} · {mensaje.consultasDisponibles} en el historial</strong>
           {mensaje.contextoRecortado && <span>El contexto alcanzó su límite; algunas fuentes relevantes quedaron fuera.</span>}
-          {mensaje.fuentes.map((fuente) => <span key={fuente.clave || `${fuente.tipo}:${fuente.id}`}>{fuente.titulo || fuente.tipo} | {fuente.referencia || `#${fuente.id}`} | {fuente.fecha ? new Date(fuente.fecha).toLocaleDateString() : 'Fecha sin registrar'}{fuente.motivo ? ` | ${fuente.motivo}` : ''}</span>)}</div>}</div></div>)}
-      {cargando && <div className="med-chat-thinking" role="status"><span className="med-chat-avatar" aria-hidden="true">✳</span>Revisando el historial clínico…</div>}
+          {mensaje.fuentes.map((fuente) => {
+            const destino = rutaFuente(fuente, pacienteId)
+            const etiqueta = `${fuente.titulo || fuente.tipo} | ${fuente.referencia || `#${fuente.id}`} | ${fuente.fecha ? new Date(fuente.fecha).toLocaleDateString() : 'Fecha sin registrar'}${fuente.motivo ? ` | ${fuente.motivo}` : ''}`
+            return destino
+              ? <Link key={fuente.clave || `${fuente.tipo}:${fuente.id}`} className="med-chat-source-link" to={destino}>{etiqueta}</Link>
+              : <span key={fuente.clave || `${fuente.tipo}:${fuente.id}`}>{etiqueta}</span>
+          })}</div>}</div></div>)}
     </div>
     {error && <p className="med-chat-error" role="alert">{error}</p>}
     <form className="med-chat-form" onSubmit={enviar}>

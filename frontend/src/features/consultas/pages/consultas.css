@@ -103,6 +103,8 @@
 .med-chat-sources { display:grid; gap:5px; margin-top:12px; padding:10px 12px; border-left:2px solid var(--brand-line); color:var(--muted); font-size:11px; }
 .med-chat-sources strong { color:var(--brand); font-size:11px; }
 .med-chat-sources > span { overflow-wrap:anywhere; }
+.med-chat-sources > .med-chat-source-link { display:block; color:var(--brand); text-decoration:underline; text-underline-offset:2px; overflow-wrap:anywhere; }
+.med-chat-sources > .med-chat-source-link:hover { color:var(--ink); }
 .med-chat-thinking { display:flex; align-items:center; gap:10px; color:var(--muted); font-size:12px; }
 .med-chat-error { margin:12px 0 0; color:var(--danger-text); font-size:12px; }
 .med-chat-form { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px 10px; margin-top:12px; padding:10px; border:1px solid var(--line); border-radius:10px; background:#fff; }
