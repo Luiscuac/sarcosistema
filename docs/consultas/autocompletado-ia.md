@@ -131,6 +131,12 @@ Resultado del 09/11/2026 con `qwen2.5:3b` en CPU: el extractor anterior (citas l
 
 Para incluir Whisper y persistencia PostgreSQL, definir `LOCAL_AI_AUDIO_PATH` a un WAV **sintético/ficticio**. La prueba de integración crea un paciente de prueba dentro de una transacción, transcribe, extrae, realiza aceptación explícita de prueba, guarda con auditoría, relee y revierte todo. Requiere la cuenta `medico_demo` ya preparada. El test no sustituye pruebas clínicas humanas ni acredita exactitud general del modelo.
 
+## Chat de historial clínico
+
+El chat `POST /consultas/pacientes/{paciente_id}/analisis-historial` puede usar consultas médicas, resultados publicados de Laboratorio, informes publicados de Ecografía y Rayos X, recetas publicadas de Enfermería y la última versión no borrador de cada receta de Farmacia. El backend obtiene únicamente documentos autorizados para el paciente y prepara una lista candidata acotada; Qwen selecciona las fuentes según la pregunta y los últimos mensajes de la conversación. El backend valida cada clave elegida contra esa lista y envía solo esas fuentes para redactar la respuesta. Los contextos de candidatos y respuesta tienen un límite de 12.000 caracteres cada uno; la interfaz muestra las fuentes elegidas, sus referencias y fechas, e indica si se alcanzó un límite.
+
+La consulta solo recibe texto. No se cargan imágenes ni se interpreta una radiografía; para informes externos de Rayos X se usa la metadata textual registrada, y el contenido del archivo adjunto no se extrae. Laboratorio aporta la última versión publicada de cada resultado. Las recetas de Farmacia conservan el estado y las cantidades prescritas y dispensadas; una receta o dispensación no demuestra que el paciente haya tomado el medicamento. Las fuentes siguen sujetas a revisión profesional y el modelo debe reconocer cuando no encuentra evidencia.
+
 ## Extensión
 
 El proveedor está separado mediante `ExtractorClinico`; el formulario sigue usando un estado centralizado y aplica cambios campo a campo. Una integración futura puede usar datos estructurados más ricos o trazabilidad firmada, pero debe mantener evidencia, revisión humana, protección de manuales y guardado explícito. No implementar diagnósticos autónomos ni publicar al terminar una grabación.

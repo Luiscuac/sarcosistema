@@ -1,0 +1,118 @@
+from dataclasses import dataclass
+import re
+import unicodedata
+
+
+LIMITE_CARACTERES_CANDIDATOS = 12000
+LIMITE_CARACTERES_CONTEXTO = 12000
+
+
+@dataclass(frozen=True)
+class CandidatosHistorial:
+    texto: str
+    documentos: list[dict]
+    recortado: bool
+
+
+@dataclass(frozen=True)
+class ContextoSeleccionado:
+    texto: str
+    fuentes: list[dict]
+    recortado: bool
+
+
+def preparar_candidatos(documentos, pregunta: str = '',
+                        limite_caracteres: int = LIMITE_CARACTERES_CANDIDATOS):
+    """Limita el contexto, dando espacio primero al área clínica explícita en la pregunta."""
+    tipos_prioritarios = tipos_prioritarios_pregunta(pregunta)
+    if tipos_prioritarios:
+        prioridades = {tipo: indice for indice, tipo in enumerate(tipos_prioritarios)}
+        documentos = sorted(documentos, key=lambda d: str(d.get('fecha') or ''), reverse=True)
+        documentos.sort(key=lambda d: min(
+            (prioridades.get(tipo, len(prioridades)) for tipo in tipos_de_documento(d)),
+            default=len(prioridades),
+        ))
+
+    bloques = []
+    caracteres = 0
+    for documento in documentos:
+        clave = f"{documento['tipo']}:{documento['id']}"
+        bloque = _formatear_documento(documento, clave)
+        separador = 2 if bloques else 0
+        if caracteres + separador + len(bloque) > limite_caracteres:
+            continue
+        bloques.append((documento, clave, bloque))
+        caracteres += separador + len(bloque)
+
+    return CandidatosHistorial(
+        texto='\n\n'.join(bloque for _, _, bloque in bloques),
+        documentos=[documento for documento, _, _ in bloques],
+        recortado=len(bloques) < len(documentos),
+    )
+
+
+def tipos_prioritarios_pregunta(pregunta: str) -> list[str]:
+    texto = unicodedata.normalize('NFKD', pregunta.casefold())
+    texto = ''.join(c for c in texto if not unicodedata.combining(c))
+    texto = re.sub(r'[^a-z0-9]+', ' ', texto)
+    terminos = {
+        'ecografia': ('ecografia', 'ultrason'),
+        'laboratorio': ('laboratorio', 'hemograma', 'glucosa', 'creatinina'),
+        'rayos_x': ('rayos x', 'radiografia', 'radiologia', 'placa'),
+        'recetas': ('receta', 'medicamento', 'farmacia'),
+        'consulta': ('consulta', 'consultas', 'historial clinico', 'evolucion clinica'),
+    }
+    return [tipo for tipo, expresiones in terminos.items()
+            if any(expresion in texto for expresion in expresiones)]
+
+
+def tipos_de_documento(documento: dict) -> set[str]:
+    tipo = documento.get('tipo')
+    return {
+        'ecografia': {'ecografia'},
+        'laboratorio': {'laboratorio'},
+        'rayos_x': {'rayos_x', 'rayos_x_externo'},
+        'recetas': {'receta_enfermeria', 'receta_farmacia'},
+        'consulta': {'consulta'},
+    }.get(tipo, set())
+
+
+def construir_contexto_seleccionado(documentos, claves_seleccionadas,
+                                    limite_caracteres: int = LIMITE_CARACTERES_CONTEXTO):
+    """Valida claves contra candidatos y arma el contexto que recibirá el modelo redactor."""
+    por_clave = {f"{doc['tipo']}:{doc['id']}": doc for doc in documentos}
+    seleccionados = []
+    caracteres = 0
+    for clave in dict.fromkeys(claves_seleccionadas):
+        documento = por_clave.get(clave)
+        if documento is None:
+            continue
+        bloque = _formatear_documento(documento, clave)
+        separador = 2 if seleccionados else 0
+        if caracteres + separador + len(bloque) > limite_caracteres:
+            continue
+        seleccionados.append((documento, clave, bloque))
+        caracteres += separador + len(bloque)
+
+    seleccionados.sort(key=lambda item: (
+        str(item[0].get('fecha') or ''), item[0]['tipo'], item[0]['id']
+    ))
+    fuentes = [{
+        'id': doc['id'], 'clave': clave, 'tipo': doc['tipo'], 'titulo': doc['titulo'],
+        'referencia': doc.get('referencia'), 'fecha': doc.get('fecha'),
+        'motivo': doc.get('motivo'),
+    } for doc, clave, _ in seleccionados]
+    return ContextoSeleccionado(
+        texto='\n\n'.join(bloque for _, _, bloque in seleccionados),
+        fuentes=fuentes,
+        recortado=len(seleccionados) < len(claves_seleccionadas),
+    )
+
+
+def _formatear_documento(documento: dict, clave: str) -> str:
+    referencia = documento.get('referencia') or f"#{documento['id']}"
+    return (
+        f"Fuente clínica [{clave}] | {documento['tipo']} | {documento['titulo']} | "
+        f"Referencia: {referencia} | Fecha: {documento.get('fecha') or 'sin fecha'}\n"
+        f"{documento.get('contenido') or ''}"
+    )

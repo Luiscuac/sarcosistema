@@ -9,6 +9,16 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.consultas.domain.extraccion import CampoClinico, SalidaModelo, Sugerencia
 
 
+class RespuestaAnalisisHistorial(BaseModel):
+    respuesta: str = Field(min_length=1, max_length=12000)
+
+
+class SeleccionFuentesHistorial(BaseModel):
+    """Claves de documentos autorizados que responden a la conversación actual."""
+    model_config = ConfigDict(extra='forbid')
+    claves: list[str] = Field(default_factory=list, max_length=40)
+
+
 class Captura(BaseModel):
     model_config = ConfigDict(extra='forbid')
     campo: CampoClinico

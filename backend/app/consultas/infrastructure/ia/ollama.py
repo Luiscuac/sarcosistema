@@ -8,8 +8,12 @@ from pydantic import BaseModel, ValidationError
 
 from app.consultas.application.ports.extractor_clinico import ErrorExtractor
 from app.consultas.domain.extraccion import validar_propuesta
-from app.consultas.infrastructure.ia.prompt import PROMPT_EXTRACCION
-from app.consultas.infrastructure.ia.schemas import CapturaModelo
+from app.consultas.infrastructure.ia.prompt import (
+    PROMPT_EXTRACCION, crear_prompt_historial, crear_prompt_seleccion_historial,
+)
+from app.consultas.infrastructure.ia.schemas import (
+    CapturaModelo, RespuestaAnalisisHistorial, SeleccionFuentesHistorial,
+)
 
 TRespuesta = TypeVar('TRespuesta', bound=BaseModel)
 
@@ -32,6 +36,20 @@ class OllamaExtractor:
             transcripcion, PROMPT_EXTRACCION, CapturaModelo
         )
         return validar_propuesta(captura.propuestas(), transcripcion)
+
+    async def analizar_historial(self, contexto: str, pregunta: str, conversacion):
+        mensajes = [{'role': 'system', 'content': crear_prompt_historial(contexto)}]
+        mensajes.extend({'role': mensaje.role, 'content': mensaje.content}
+                        for mensaje in conversacion)
+        mensajes.append({'role': 'user', 'content': pregunta})
+        return await self.extraer_estructurado('', '', RespuestaAnalisisHistorial, mensajes=mensajes)
+
+    async def seleccionar_fuentes_historial(self, candidatos: str, pregunta: str, conversacion):
+        mensajes = [{'role': 'system', 'content': crear_prompt_seleccion_historial(candidatos)}]
+        mensajes.extend({'role': mensaje.role, 'content': mensaje.content}
+                        for mensaje in conversacion)
+        mensajes.append({'role': 'user', 'content': pregunta})
+        return await self.extraer_estructurado('', '', SeleccionFuentesHistorial, mensajes=mensajes)
 
     async def extraer_estructurado(
         self, transcripcion: str, prompt: str, modelo_respuesta: type[TRespuesta],

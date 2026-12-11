@@ -14,6 +14,7 @@ class MensajeAnalisis(BaseModel):
 class AnalisisHistorialRequest(BaseModel):
     model_config = ConfigDict(extra='forbid')
     pregunta: str = Field(min_length=2, max_length=2000)
+    conversacion_id: UUID | None = None
     conversacion: list[MensajeAnalisis] = Field(default_factory=list, max_length=6)
 
     @field_validator('pregunta')
@@ -22,10 +23,6 @@ class AnalisisHistorialRequest(BaseModel):
         if len(value.strip()) < 2:
             raise ValueError('Escribe una pregunta.')
         return value.strip()
-
-
-class RespuestaAnalisisHistorial(BaseModel):
-    respuesta: str = Field(min_length=1, max_length=12000)
 
 
 NARRATIVAS = (
