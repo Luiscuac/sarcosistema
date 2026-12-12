@@ -38,7 +38,7 @@ from app.imagenes.presentation.schemas import (
     ExtraerEcografiaRequest,
     SolicitudEcografiaRequest,
 )
-from app.consultas.application.ports.extractor_clinico import ErrorExtractor
+from app.imagenes.application.ports.extractor_ecografia import ErrorExtractorEcografia
 from app.imagenes.infrastructure.ia.ecografia import OllamaEcografiaExtractor
 from app.shared.presentation.informes_permanentes import guardar_enlace_permanente
 
@@ -135,7 +135,7 @@ async def extraer_hallazgos_ecografia(
         raise HTTPException(status.HTTP_409_CONFLICT, 'El informe ya está publicado.') from None
     except SolicitudInvalida as error:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(error)) from None
-    except ErrorExtractor:
+    except ErrorExtractorEcografia:
         raise HTTPException(
             status.HTTP_503_SERVICE_UNAVAILABLE,
             'No se pudo analizar con el modelo local. Reintenta o continúa manualmente.',

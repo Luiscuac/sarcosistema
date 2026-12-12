@@ -3,7 +3,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.consultas.infrastructure.ia.ollama import OllamaExtractor
+from app.imagenes.application.ports.extractor_ecografia import ErrorExtractorEcografia
+from app.ia.ollama.infrastructure.client import ClienteOllamaLocal, ErrorModeloLocal
 from app.imagenes.application.ports.extractor_ecografia import ResultadoExtraccionEcografia
 
 
@@ -33,18 +34,21 @@ class CapturaInformeEcografia(BaseModel):
 
 class OllamaEcografiaExtractor:
     def __init__(self, url='http://127.0.0.1:11434', modelo='qwen2.5:3b', timeout=180, transport=None):
-        self._extractor = OllamaExtractor(url, modelo, timeout, transport)
-        self.modelo = self._extractor.modelo
+        self.cliente = ClienteOllamaLocal(url, modelo, timeout, transport)
+        self.modelo = self.cliente.modelo
 
     async def extraer(
         self, transcripcion: str, organos: tuple[str, ...]
     ) -> ResultadoExtraccionEcografia:
-        captura = await self._extractor.extraer_estructurado(
-            transcripcion,
-            prompt_ecografia(organos),
-            CapturaInformeEcografia,
-            esquema_para_organos(organos),
-        )
+        try:
+            captura = await self.cliente.generar_json(
+                [{'role': 'system', 'content': prompt_ecografia(organos)},
+                 {'role': 'user', 'content': transcripcion}],
+                CapturaInformeEcografia,
+                esquema_para_organos(organos),
+            )
+        except ErrorModeloLocal as exc:
+            raise ErrorExtractorEcografia(str(exc)) from None
         return propuestas_ecografia(captura, transcripcion, organos)
 
 

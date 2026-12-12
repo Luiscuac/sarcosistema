@@ -8,7 +8,7 @@ from app.accesos.presentation.dependencies.role_required import requiere_rol
 from app.config.database import get_db
 from app.config.settings import settings
 from app.consultas.application.ports.extractor_clinico import ErrorExtractor
-from app.consultas.infrastructure.ia.ollama import OllamaExtractor
+from app.consultas.infrastructure.ia.extractor.ollama_extractor import OllamaExtractorClinico
 from app.enfermeria.application.use_cases.extraer_datos_admision import ExtraerDatosAdmision
 from app.enfermeria.application.use_cases.registrar_admision import RegistrarAdmision
 from app.enfermeria.infrastructure.persistence.repository import SqlAlchemyRegistroEnfermeriaRepository
@@ -36,7 +36,7 @@ def get_extractor_admision():
     if not settings.clinical_extractor_enabled:
         raise HTTPException(503, 'El autocompletado no está habilitado. Puedes continuar manualmente.')
     try:
-        return OllamaExtractor(
+        return OllamaExtractorClinico(
             settings.ollama_url,
             settings.ollama_model,
             settings.clinical_extractor_timeout_seconds,

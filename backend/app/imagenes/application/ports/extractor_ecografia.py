@@ -1,6 +1,10 @@
 from typing import Protocol, TypedDict
 
 
+class ErrorExtractorEcografia(Exception):
+    """Fallo seguro al extraer propuestas de un dictado de ecografía."""
+
+
 class PropuestaEcografia(TypedDict):
     campo: str
     organo: str | None

@@ -1,5 +1,15 @@
 # Dictado y propuestas SOAP con IA local
 
+## Límites entre los servicios de IA del backend
+
+- **Whisper** transcribe audio: puerto y caso de uso propios en `app/ia/whisper/`.
+- **Extractor clínico** convierte una transcripción en propuestas SOAP revisables: puerto `ExtractorClinico` y adaptador `OllamaExtractorClinico`.
+- **Analizador del historial** selecciona fuentes del expediente y responde preguntas: puerto `AnalizadorHistorial` y adaptador `OllamaAnalizadorHistorial`.
+- **Cliente Ollama local** solo gestiona transporte HTTP, formato JSON, timeout y exclusión de inferencias; no contiene reglas clínicas ni prompts de tareas.
+- **Extractor de ecografía** tiene un adaptador y contrato propios, aunque reutiliza el cliente local de Ollama.
+
+Whisper no llama a Ollama. El extractor y el analizador pueden configurarse con modelos distintos mediante `OLLAMA_MODEL` y `OLLAMA_HISTORY_MODEL`; ambos conservan el mismo endpoint local y timeout.
+
 ## Qué hace (y qué no hace)
 
 El médico selecciona un paciente y abre **Nueva consulta**. El panel **Dictado asistido** reutiliza el `useAudioRecorder` existente y `POST /ia/transcribir` con faster-whisper en español. Al detener el audio, transcribe y solicita al extractor local que distribuya las frases entre los campos SOAP existentes.

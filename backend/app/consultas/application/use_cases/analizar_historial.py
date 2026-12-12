@@ -15,7 +15,7 @@ class AnalizarHistorial:
 
     async def ejecutar(
         self, paciente_id: int, pregunta: str, conversacion: Sequence[MensajeConversacion]
-    ):
+    ) -> dict[str, object]:
         if await self.repositorio.obtener_paciente(paciente_id) is None:
             raise LookupError('Paciente no encontrado.')
 

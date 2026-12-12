@@ -1,8 +1,11 @@
 from uuid import uuid4
 
+from app.consultas.application.ports.consulta_repository import ConsultaRepository
+from app.consultas.application.ports.extractor_clinico import ExtractorClinico
+
 
 class ExtraerDatosClinicos:
-    def __init__(self, repo, extractor):
+    def __init__(self, repo: ConsultaRepository, extractor: ExtractorClinico):
         self.repo = repo
         self.extractor = extractor
 

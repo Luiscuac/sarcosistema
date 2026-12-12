@@ -97,3 +97,40 @@ npm run dev
 - No asumir usuarios, contraseñas o IDs sembrados en una instalación nueva.
 - Desde `backend/` con entorno activo: `python -m scripts.verificar_esquema_accesos`; `python -m scripts.preparar_usuario_prueba <identificador>` prepara Laboratorio y pide contraseña interactivamente. Puede renovar la clave de una cuenta existente: no usarlo sobre cuentas ajenas sin autorización.
 - `python -m scripts.preparar_medico_demo` crea `medico_demo`, su especialidad de prueba y el paciente `PAC-DEMO-CONSULTA-001` solo en PostgreSQL local migrado. Genera un archivo de clave fuera del repositorio, muestra su ruta y aborta si los registros ya existen. No crea una consulta clínica por sí solo.
+
+## Lineamientos de generación y refactorización de código backend
+
+### Arquitectura y dependencias
+
+- Mantén el código dentro del módulo funcional correspondiente (`accesos`, `consultas`, `enfermeria`, `imagenes`, `laboratorio`, `ia`, etc.). Usa `shared/` solo para piezas realmente transversales; no lo conviertas en un destino genérico para evitar decidir a qué módulo pertenece una responsabilidad.
+- Respeta las capas existentes: `domain/` contiene conceptos y reglas del dominio; `application/` coordina casos de uso y define puertos; `infrastructure/` implementa adaptadores técnicos; `presentation/` integra HTTP, dependencias y esquemas de entrada/salida.
+- Mantén la dirección de dependencias hacia el dominio y la aplicación. El dominio y los casos de uso no deben depender de FastAPI, SQLAlchemy, Ollama ni otros detalles de infraestructura. La presentación delega las reglas de negocio al caso de uso; los adaptadores implementan los puertos definidos por la aplicación.
+- Antes de añadir una clase, puerto, adaptador, helper o subpaquete, comprueba si el código existente ya resuelve esa necesidad. Añade una abstracción cuando delimite una dependencia, permita sustituir un adaptador o haga más claro el caso de uso; evita capas ceremoniales para una sola llamada trivial.
+- Al dividir un módulo, conserva los contratos e imports utilizados por otros componentes cuando sea razonable. Comprueba los usos existentes antes de mover o renombrar símbolos. Prefiere *namespace packages* y no añadas `__init__.py` salvo que exista una necesidad concreta de importación o inicialización.
+
+### Persistencia y transacciones
+
+- Revisa `database/schema.sql`, los modelos y las migraciones Alembic antes de cambiar persistencia. No supongas columnas, restricciones ni relaciones que no estén definidas.
+- Los repositorios ejecutan `flush()` y no confirman transacciones. La transacción por petición la administra `get_db`; no añadas `commit()` en repositorios o casos de uso ni hagas que una refactorización cambie este límite.
+- Cambios de esquema deben ser migraciones Alembic incrementales y compatibles con el historial existente. No reejecutes el esquema inicial sobre una base existente ni uses `stamp` para ocultar divergencias.
+
+### Código Python y contratos
+
+- Sigue el estilo y los nombres del módulo existente; en este proyecto, usa nombres en español para conceptos y operaciones del dominio cuando sean coherentes con el contexto. Usa nombres descriptivos y evita abreviaturas locales opacas.
+- Mantén funciones y clases cohesionadas. Divide una unidad cuando extraer una responsabilidad con sentido propio mejore la lectura, las pruebas o la reutilización; no fragmentes el flujo en funciones triviales ni impongas un número fijo de niveles de anidamiento.
+- Evita mutaciones inesperadas de parámetros y estado compartido, sin tratar la inmutabilidad como una prohibición de mutar. Usa guard clauses cuando aclaren el flujo y constantes para valores de configuración o reglas de negocio con significado.
+- Valida datos no confiables en los límites del sistema: peticiones HTTP, archivos, configuración y respuestas de servicios externos. Convierte errores técnicos en errores de aplicación o respuestas HTTP en la capa correspondiente; no filtres detalles internos ni silencies excepciones.
+- Trata los contratos HTTP, los modelos persistidos y los formatos históricos como interfaces que pueden tener consumidores existentes. No los cambies incidentalmente al reorganizar archivos; si el cambio es necesario, actualiza sus consumidores y documentación relacionada.
+
+### Privacidad y comportamiento de IA
+
+- Usa datos ficticios en ejemplos y pruebas. No registres contraseñas, tokens, hashes, transcripciones ni contenido clínico identificable.
+- Mantén la IA como apoyo revisable: no introduzcas diagnóstico, decisión clínica, publicación automática ni envío de datos a servicios externos. Respeta los límites de configuración y privacidad descritos en este archivo y en la documentación del módulo.
+- Conserva la protección de valores introducidos manualmente, la evidencia de propuestas y el guardado explícito en flujos de extracción asistida. No debilites validaciones o bloqueos de ambigüedad para hacer pasar una prueba.
+
+### Alcance y verificación
+
+- Inspecciona el estado de Git antes de editar y conserva los cambios locales. Limita el diff al objetivo; no reformatees archivos completos ni mezcles refactorizaciones sin relación.
+- Añade o ajusta pruebas junto al módulo para el comportamiento que cambie, usando dobles para casos de uso y puertos cuando corresponda. Reserva las pruebas de integración para contratos que dependan realmente de PostgreSQL u otros servicios.
+- Ejecuta las verificaciones pertinentes al cambio según `## Pruebas` y CI. Distingue errores del código de dependencias o servicios no disponibles; informa qué se ejecutó, qué se omitió y por qué, sin afirmar que una verificación pasó si no se ejecutó.
+- Antes de terminar, revisa el diff, los imports afectados, los errores y los casos borde del comportamiento modificado. Resume los cambios y las verificaciones realizadas.

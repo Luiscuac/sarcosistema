@@ -1,25 +1,35 @@
-from fastapi import APIRouter, Depends, HTTPException, Query, Response
-from sqlalchemy.ext.asyncio import AsyncSession
 from functools import lru_cache
 from uuid import uuid4
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.accesos.domain.entities import Usuario
 from app.accesos.presentation.dependencies.current_user import usuario_actual
 from app.accesos.presentation.dependencies.role_required import requiere_rol
 from app.config.database import get_db
+from app.config.settings import settings
+from app.consultas.application.ports.analizador_historial import ErrorAnalizadorHistorial
+from app.consultas.application.ports.extractor_clinico import ErrorExtractor
+from app.consultas.application.use_cases.analizar_historial import AnalizarHistorial
 from app.consultas.application.use_cases.consultar_historial import ConsultarHistorial
 from app.consultas.application.use_cases.consultar_pacientes import ConsultarPacientes
-from app.consultas.application.use_cases.registrar_consulta import RegistrarConsulta
-from app.consultas.infrastructure.persistence.repository import SqlAlchemyConsultaRepository
-from app.consultas.infrastructure.persistence.historial_clinico_repository import SqlAlchemyHistorialClinicoRepository
-from app.consultas.presentation.schemas import ConsultaNueva
-from app.consultas.presentation.schemas import ExtraerDatosRequest, AnalisisHistorialRequest, MensajeAnalisis
 from app.consultas.application.use_cases.extraer_datos_clinicos import ExtraerDatosClinicos
-from app.consultas.application.use_cases.analizar_historial import AnalizarHistorial
-from app.consultas.application.ports.extractor_clinico import ErrorExtractor
-from app.consultas.infrastructure.ia.ollama import OllamaExtractor
-from app.config.settings import settings
-from app.shared.presentation.informes_permanentes import guardar_enlace_permanente
+from app.consultas.application.use_cases.registrar_consulta import RegistrarConsulta
+from app.consultas.infrastructure.ia.analizador.ollama_analizador_historial import (
+    OllamaAnalizadorHistorial,
+)
+from app.consultas.infrastructure.ia.extractor.ollama_extractor import OllamaExtractorClinico
+from app.consultas.infrastructure.persistence.historial_clinico_repository import (
+    SqlAlchemyHistorialClinicoRepository,
+)
+from app.consultas.infrastructure.persistence.repository import SqlAlchemyConsultaRepository
+from app.consultas.presentation.schemas import (
+    AnalisisHistorialRequest,
+    ConsultaNueva,
+    ExtraerDatosRequest,
+    MensajeAnalisis,
+)
 from app.imagenes.application.use_cases.solicitar_ecografia import SolicitarEcografia
 from app.imagenes.domain.errors import SolicitudInvalida
 from app.imagenes.infrastructure.persistence.repositorio_ecografia import RepositorioImagenSql
@@ -28,8 +38,13 @@ from app.imagenes.presentation.schemas import (
     SolicitudEcografiaRequest,
     SolicitudEcografiaResponse,
 )
+from app.shared.presentation.informes_permanentes import guardar_enlace_permanente
 
-router = APIRouter(prefix='/consultas', tags=['consultas'], dependencies=[Depends(requiere_rol('medico'))])
+router = APIRouter(
+    prefix='/consultas',
+    tags=['consultas'],
+    dependencies=[Depends(requiere_rol('medico'))],
+)
 
 
 def get_repository(db: AsyncSession = Depends(get_db)) -> SqlAlchemyConsultaRepository:
@@ -51,10 +66,27 @@ def get_extractor():
     if not settings.clinical_extractor_enabled:
         raise HTTPException(503, 'La IA local no está habilitada. Puedes continuar manualmente.')
     try:
-        return OllamaExtractor(settings.ollama_url, settings.ollama_model,
-                               settings.clinical_extractor_timeout_seconds)
+        return OllamaExtractorClinico(
+            settings.ollama_url,
+            settings.ollama_model,
+            settings.clinical_extractor_timeout_seconds,
+        )
     except ValueError:
         raise HTTPException(503, 'La configuración del extractor local no es válida.') from None
+
+
+@lru_cache
+def get_analizador_historial():
+    if not settings.clinical_extractor_enabled:
+        raise HTTPException(503, 'La IA local no está habilitada. Puedes continuar manualmente.')
+    try:
+        return OllamaAnalizadorHistorial(
+            settings.ollama_url,
+            settings.ollama_history_model,
+            settings.clinical_extractor_timeout_seconds,
+        )
+    except ValueError:
+        raise HTTPException(503, 'La configuración del analizador local no es válida.') from None
 
 
 @router.post('/extraer-datos-clinicos')
@@ -64,7 +96,10 @@ async def extraer_datos_clinicos(
     extractor=Depends(get_extractor),
 ):
     try:
-        return await ExtraerDatosClinicos(repo, extractor).ejecutar(datos.paciente_id, datos.transcripcion)
+        return await ExtraerDatosClinicos(repo, extractor).ejecutar(
+            datos.paciente_id,
+            datos.transcripcion,
+        )
     except LookupError:
         raise HTTPException(404, 'Paciente no encontrado.') from None
     except ErrorExtractor:
@@ -72,9 +107,12 @@ async def extraer_datos_clinicos(
 
 
 @router.post('/pacientes/{paciente_id}/analisis-historial')
-async def analizar_historial(paciente_id: int, datos: AnalisisHistorialRequest,
-                             usuario: Usuario = Depends(usuario_actual),
-                             repo: SqlAlchemyHistorialClinicoRepository = Depends(get_historial_clinico_repository)):
+async def analizar_historial(
+    paciente_id: int,
+    datos: AnalisisHistorialRequest,
+    usuario: Usuario = Depends(usuario_actual),
+    repo: SqlAlchemyHistorialClinicoRepository = Depends(get_historial_clinico_repository),
+):
     try:
         conversacion_id = datos.conversacion_id or uuid4()
         if datos.conversacion_id:
@@ -85,7 +123,7 @@ async def analizar_historial(paciente_id: int, datos: AnalisisHistorialRequest,
                 raise LookupError('Conversación no encontrada.')
         else:
             conversacion = []
-        resultado = await AnalizarHistorial(repo, get_extractor).ejecutar(
+        resultado = await AnalizarHistorial(repo, get_analizador_historial).ejecutar(
             paciente_id, datos.pregunta,
             [MensajeAnalisis(role=m['role'], content=m['content']) for m in conversacion[-6:]],
         )
@@ -96,18 +134,20 @@ async def analizar_historial(paciente_id: int, datos: AnalisisHistorialRequest,
         return resultado
     except LookupError:
         raise HTTPException(404, 'Paciente o conversación no encontrados.') from None
-    except ErrorExtractor:
+    except ErrorAnalizadorHistorial:
         raise HTTPException(503, 'No se pudo analizar con el modelo local. Reintenta luego.') from None
 
 
 @router.get('/pacientes/{paciente_id}/analisis-historial/conversaciones')
 async def listar_conversaciones_historial(
-    paciente_id: int, usuario: Usuario = Depends(usuario_actual),
+    paciente_id: int,
+    usuario: Usuario = Depends(usuario_actual),
     repo: SqlAlchemyHistorialClinicoRepository = Depends(get_historial_clinico_repository),
 ):
     if await repo.obtener_paciente(paciente_id) is None:
         raise HTTPException(404, 'Paciente no encontrado.')
     return await repo.listar_conversaciones(paciente_id, usuario.id)
+
 
 @router.get('/pacientes')
 async def buscar_pacientes(
@@ -122,7 +162,10 @@ async def buscar_pacientes(
 
 
 @router.get('/pacientes/{paciente_id}')
-async def obtener_paciente(paciente_id: int, repo: SqlAlchemyConsultaRepository = Depends(get_repository)):
+async def obtener_paciente(
+    paciente_id: int,
+    repo: SqlAlchemyConsultaRepository = Depends(get_repository),
+):
     paciente = await repo.obtener_paciente(paciente_id)
     if paciente is None:
         raise HTTPException(404, 'Paciente no encontrado.')
@@ -175,7 +218,10 @@ async def catalogo_imagenes(
 
 
 @router.get('/{consulta_id}')
-async def obtener_consulta(consulta_id: int, repo: SqlAlchemyConsultaRepository = Depends(get_repository)):
+async def obtener_consulta(
+    consulta_id: int,
+    repo: SqlAlchemyConsultaRepository = Depends(get_repository),
+):
     consulta = await repo.obtener_consulta(consulta_id)
     if consulta is None:
         raise HTTPException(404, 'Consulta no encontrada.')

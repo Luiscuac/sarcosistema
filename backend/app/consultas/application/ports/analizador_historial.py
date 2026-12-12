@@ -2,6 +2,10 @@ from collections.abc import Sequence
 from typing import Protocol
 
 
+class ErrorAnalizadorHistorial(Exception):
+    """Fallo seguro al seleccionar fuentes o responder sobre el historial."""
+
+
 class MensajeConversacion(Protocol):
     role: str
     content: str
