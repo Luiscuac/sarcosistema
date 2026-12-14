@@ -1,0 +1,2 @@
+# Parser opcional: solo se usa durante la indexación manual de documentos locales.
+pypdf==7.4.0

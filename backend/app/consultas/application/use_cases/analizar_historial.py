@@ -21,20 +21,50 @@ class AnalizarHistorial:
 
         documentos = await self.repositorio.listar_documentos_historial(paciente_id)
         analizador = self.obtener_analizador()
-        candidatos = preparar_candidatos(documentos, pregunta)
+        intencion = await analizador.interpretar_pregunta_historial(pregunta, conversacion)
+        candidatos = preparar_candidatos(
+            documentos, pregunta, areas_prioritarias=intencion.areas,
+            terminos_busqueda=intencion.terminos_busqueda,
+        )
         seleccion_ia = await analizador.seleccionar_fuentes_historial(
-            candidatos.texto, pregunta, conversacion
+            candidatos.texto, pregunta, conversacion,
+            pistas_busqueda=(
+                f"Áreas: {', '.join(intencion.areas)}. "
+                f"Términos: {', '.join(intencion.terminos_busqueda)}."
+            ),
         )
         contexto = construir_contexto_seleccionado(
             candidatos.documentos, seleccion_ia.claves
         )
+        buscar_guias = getattr(self.repositorio, 'buscar_guias_clinicas', None)
+        fragmentos_guias = (
+            await buscar_guias(pregunta, intencion.terminos_busqueda, contexto.texto)
+            if buscar_guias else []
+        )
+        contexto_respuesta = contexto.texto
+        if fragmentos_guias:
+            secciones_guias = '\n\n'.join(
+                f"Guía: {guia['titulo']} | Versión: {guia['version']} | "
+                f"Página: {guia['pagina']} | Fuente: {guia['fuente_url']}\n{guia['texto']}"
+                for guia in fragmentos_guias
+            )
+            contexto_respuesta += (
+                '\n\nREFERENCIAS GENERALES DE GUÍAS (no son datos del paciente):\n'
+                + secciones_guias
+            )
         resultado = await analizador.analizar_historial(
-            contexto.texto, pregunta, conversacion
+            contexto_respuesta, pregunta, conversacion
         )
         return {
             'respuesta': resultado.respuesta,
             'modelo': analizador.modelo,
             'fuentes': contexto.fuentes,
+            'fuentes_guias': [{
+                'id': guia['documento_id'], 'fragmento_id': guia['fragmento_id'],
+                'titulo': guia['titulo'], 'fuente_url': guia['fuente_url'],
+                'licencia': guia['licencia'], 'version': guia['version'],
+                'pagina': guia['pagina'], 'sha256': guia['sha256'],
+            } for guia in fragmentos_guias],
             'fuentes_analizadas': len(contexto.fuentes),
             'fuentes_disponibles': len(documentos),
             'fuentes_relevantes': len(candidatos.documentos),

@@ -9,10 +9,10 @@ from app.consultas.application.ports.analizador_historial import (
     MensajeConversacion,
 )
 from app.consultas.infrastructure.ia.prompt import (
-    crear_prompt_historial, crear_prompt_seleccion_historial,
+    crear_prompt_historial, crear_prompt_intencion_historial, crear_prompt_seleccion_historial,
 )
 from app.consultas.infrastructure.ia.schemas import (
-    RespuestaAnalisisHistorial, SeleccionFuentesHistorial,
+    IntencionBusquedaHistorial, RespuestaAnalisisHistorial, SeleccionFuentesHistorial,
 )
 from app.ia.ollama.infrastructure.client import ClienteOllamaLocal, ErrorModeloLocal
 
@@ -30,11 +30,20 @@ class OllamaAnalizadorHistorial:
         candidatos: str,
         pregunta: str,
         conversacion: Sequence[MensajeConversacion],
+        pistas_busqueda: str = '',
     ) -> SeleccionFuentesHistorial:
-        mensajes = [{'role': 'system', 'content': crear_prompt_seleccion_historial(candidatos)}]
+        mensajes = [{'role': 'system', 'content': crear_prompt_seleccion_historial(candidatos, pistas_busqueda)}]
         mensajes.extend({'role': item.role, 'content': item.content} for item in conversacion)
         mensajes.append({'role': 'user', 'content': pregunta})
         return await self._generar(mensajes, SeleccionFuentesHistorial)
+
+    async def interpretar_pregunta_historial(
+        self, pregunta: str, conversacion: Sequence[MensajeConversacion]
+    ) -> IntencionBusquedaHistorial:
+        mensajes = [{'role': 'system', 'content': crear_prompt_intencion_historial()}]
+        mensajes.extend({'role': item.role, 'content': item.content} for item in conversacion)
+        mensajes.append({'role': 'user', 'content': pregunta})
+        return await self._generar(mensajes, IntencionBusquedaHistorial)
 
     async def analizar_historial(
         self,

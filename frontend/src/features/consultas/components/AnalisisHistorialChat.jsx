@@ -91,6 +91,7 @@ export default function AnalisisHistorialChat({ pacienteId }) {
       const resultado = await analizarHistorialConsultas(pacienteId, texto, persistidaId)
       const respuesta = {
         role: 'assistant', content: resultado.respuesta, fuentes: resultado.fuentes,
+        fuentesGuias: resultado.fuentes_guias ?? [],
         consultasAnalizadas: resultado.fuentes_analizadas ?? resultado.consultas_analizadas,
         consultasRelevantes: resultado.fuentes_relevantes ?? resultado.consultas_relevantes,
         consultasDisponibles: resultado.fuentes_disponibles ?? resultado.consultas_disponibles,
@@ -137,15 +138,20 @@ export default function AnalisisHistorialChat({ pacienteId }) {
       {mensajes.map((mensaje, index) => mensaje.role === 'user'
         ? <div className="med-chat-message med-chat-message-user" key={`${index}-${mensaje.content}`}><span className="med-chat-avatar">M</span><p>{mensaje.content}</p></div>
         : mensaje.pendiente ? <div className="med-chat-thinking" role="status" key={mensaje.id}><span className="med-chat-avatar" aria-hidden="true">IA</span>{mensaje.content}</div>
-        : <div className="med-chat-message med-chat-message-assistant" key={`${index}-${mensaje.content}`}><span className="med-chat-avatar" aria-hidden="true">✳</span><div><p>{mensaje.content}</p>{mensaje.fuentes && <div className="med-chat-sources"><strong>Fuentes relevantes incluidas: {mensaje.consultasAnalizadas} de {mensaje.consultasRelevantes} · {mensaje.consultasDisponibles} en el historial</strong>
+        : <div className="med-chat-message med-chat-message-assistant" key={`${index}-${mensaje.content}`}><span className="med-chat-avatar" aria-hidden="true">✳</span><div><p>{mensaje.content}</p>{(mensaje.fuentes || mensaje.fuentesGuias?.length > 0) && <div className="med-chat-sources"><strong>Fuentes relevantes incluidas: {mensaje.consultasAnalizadas} de {mensaje.consultasRelevantes} · {mensaje.consultasDisponibles} en el historial</strong>
           {mensaje.contextoRecortado && <span>El contexto alcanzó su límite; algunas fuentes relevantes quedaron fuera.</span>}
-          {mensaje.fuentes.map((fuente) => {
+          {(mensaje.fuentes || []).map((fuente) => {
             const destino = rutaFuente(fuente, pacienteId)
             const etiqueta = `${fuente.titulo || fuente.tipo} | ${fuente.referencia || `#${fuente.id}`} | ${fuente.fecha ? new Date(fuente.fecha).toLocaleDateString() : 'Fecha sin registrar'}${fuente.motivo ? ` | ${fuente.motivo}` : ''}`
             return destino
               ? <Link key={fuente.clave || `${fuente.tipo}:${fuente.id}`} className="med-chat-source-link" to={destino}>{etiqueta}</Link>
               : <span key={fuente.clave || `${fuente.tipo}:${fuente.id}`}>{etiqueta}</span>
-          })}</div>}</div></div>)}
+          })}
+          {mensaje.fuentesGuias?.length > 0 && <><strong>Guías locales consultadas</strong>{mensaje.fuentesGuias.map((guia) => {
+            const etiqueta = `${guia.titulo} · ${guia.version} · pág. ${guia.pagina}`
+            return <a key={guia.fragmento_id} className="med-chat-source-link" href={guia.fuente_url} target="_blank" rel="noreferrer">{etiqueta}</a>
+          })}</>}
+        </div>}</div></div>)}
     </div>
     {error && <p className="med-chat-error" role="alert">{error}</p>}
     <form className="med-chat-form" onSubmit={enviar}>

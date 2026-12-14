@@ -24,6 +24,8 @@ class Settings(BaseSettings):
     ollama_model: str = 'qwen2.5:3b'
     ollama_history_model: str = 'qwen2.5:3b'
     clinical_extractor_timeout_seconds: int = 180
+    clinical_guides_enabled: bool = False
+    clinical_guides_dir: str = '.datasets/guias-clinicas'
     radiology_ai_enabled: bool = False
     radiology_storage_dir: str = '.storage/radiologia'
     radiology_vision_min_free_mib: int = Field(default=4096,ge=2048)

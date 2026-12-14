@@ -3,6 +3,7 @@ import json
 from sqlalchemy import text
 
 from app.consultas.infrastructure.persistence.repository import SqlAlchemyConsultaRepository
+from app.consultas.infrastructure.persistence.repositorio_guias import RepositorioGuiasClinicas
 
 
 def _texto(valor) -> str:
@@ -23,9 +24,17 @@ def _materializar_documentos(agrupados: dict) -> list[dict]:
 class SqlAlchemyHistorialClinicoRepository:
     """Read model that brings published records from the clinical modules together."""
 
-    def __init__(self, db):
+    def __init__(self, db, guias_habilitadas: bool = False):
         self.db = db
+        self.guias_habilitadas = guias_habilitadas
         self.consultas = SqlAlchemyConsultaRepository(db)
+
+    async def buscar_guias_clinicas(
+        self, pregunta: str, terminos: list[str], contexto: str = ''
+    ) -> list[dict]:
+        if not self.guias_habilitadas:
+            return []
+        return await RepositorioGuiasClinicas(self.db).buscar(pregunta, terminos, contexto)
 
     async def listar_conversaciones(self, paciente_id: int, usuario_id: int) -> list[dict]:
         filas = (await self.db.execute(text('''
@@ -48,6 +57,7 @@ class SqlAlchemyHistorialClinicoRepository:
         mensajes = [{'role': 'user', 'content': pregunta}, {
             'role': 'assistant', 'content': respuesta['respuesta'],
             'fuentes': respuesta.get('fuentes', []),
+            'fuentesGuias': respuesta.get('fuentes_guias', []),
             'consultasAnalizadas': respuesta.get('fuentes_analizadas', 0),
             'consultasRelevantes': respuesta.get('fuentes_relevantes', 0),
             'consultasDisponibles': respuesta.get('fuentes_disponibles', 0),

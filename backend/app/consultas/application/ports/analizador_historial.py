@@ -19,11 +19,20 @@ class SeleccionHistorial(Protocol):
     claves: list[str]
 
 
+class IntencionBusqueda(Protocol):
+    areas: list[str]
+
+
 class AnalizadorHistorial(Protocol):
     modelo: str
 
+    async def interpretar_pregunta_historial(
+        self, pregunta: str, conversacion: Sequence[MensajeConversacion]
+    ) -> IntencionBusqueda: ...
+
     async def seleccionar_fuentes_historial(
-        self, candidatos: str, pregunta: str, conversacion: Sequence[MensajeConversacion]
+        self, candidatos: str, pregunta: str, conversacion: Sequence[MensajeConversacion],
+        pistas_busqueda: str = '',
     ) -> SeleccionHistorial: ...
 
     async def analizar_historial(

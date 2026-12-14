@@ -22,16 +22,29 @@ class ContextoSeleccionado:
 
 
 def preparar_candidatos(documentos, pregunta: str = '',
-                        limite_caracteres: int = LIMITE_CARACTERES_CANDIDATOS):
-    """Limita el contexto, dando espacio primero al área clínica explícita en la pregunta."""
-    tipos_prioritarios = tipos_prioritarios_pregunta(pregunta)
-    if tipos_prioritarios:
-        prioridades = {tipo: indice for indice, tipo in enumerate(tipos_prioritarios)}
+                        limite_caracteres: int = LIMITE_CARACTERES_CANDIDATOS,
+                        areas_prioritarias: list[str] | None = None,
+                        terminos_busqueda: list[str] | None = None):
+    """Limita el contexto, dando espacio primero a las áreas clínicas relevantes."""
+    tipos_prioritarios = (
+        areas_prioritarias
+        if areas_prioritarias is not None
+        else tipos_prioritarios_pregunta(pregunta)
+    )
+    prioridades = {tipo: indice for indice, tipo in enumerate(tipos_prioritarios)}
+    terminos = [_normalizar_busqueda(termino) for termino in (terminos_busqueda or [])]
+    terminos = [termino for termino in terminos if termino]
+    if prioridades or terminos:
         documentos = sorted(documentos, key=lambda d: str(d.get('fecha') or ''), reverse=True)
-        documentos.sort(key=lambda d: min(
-            (prioridades.get(tipo, len(prioridades)) for tipo in tipos_de_documento(d)),
-            default=len(prioridades),
-        ))
+        documentos.sort(key=lambda d: sum(
+            termino in _normalizar_busqueda(' '.join((str(d.get('titulo') or ''), str(d.get('referencia') or ''), str(d.get('contenido') or ''))))
+            for termino in terminos
+        ), reverse=True)
+        if prioridades:
+            documentos.sort(key=lambda d: min(
+                (prioridades.get(tipo, len(prioridades)) for tipo in tipos_de_documento(d)),
+                default=len(prioridades),
+            ))
 
     bloques = []
     caracteres = 0
@@ -49,6 +62,12 @@ def preparar_candidatos(documentos, pregunta: str = '',
         documentos=[documento for documento, _, _ in bloques],
         recortado=len(bloques) < len(documentos),
     )
+
+
+def _normalizar_busqueda(texto: str) -> str:
+    normalizado = unicodedata.normalize('NFKD', texto.casefold())
+    normalizado = ''.join(c for c in normalizado if not unicodedata.combining(c))
+    return re.sub(r'[^a-z0-9]+', ' ', normalizado).strip()
 
 
 def tipos_prioritarios_pregunta(pregunta: str) -> list[str]:

@@ -54,7 +54,7 @@ def get_repository(db: AsyncSession = Depends(get_db)) -> SqlAlchemyConsultaRepo
 def get_historial_clinico_repository(
     db: AsyncSession = Depends(get_db),
 ) -> SqlAlchemyHistorialClinicoRepository:
-    return SqlAlchemyHistorialClinicoRepository(db)
+    return SqlAlchemyHistorialClinicoRepository(db, settings.clinical_guides_enabled)
 
 
 def get_repositorio_imagen(db: AsyncSession = Depends(get_db)) -> RepositorioImagenSql:

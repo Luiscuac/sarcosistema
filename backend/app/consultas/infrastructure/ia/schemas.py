@@ -4,7 +4,8 @@ El modelo devuelve solo los campos mencionados, cada uno con el valor redactado 
 la cita literal que lo respalda. Todos los valores llegan como texto; los signos
 vitales se convierten a número al validarlos en el dominio.
 """
-from pydantic import BaseModel, ConfigDict, Field
+from typing import Literal
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.consultas.domain.extraccion import CampoClinico, SalidaModelo, Sugerencia
 
@@ -17,6 +18,20 @@ class SeleccionFuentesHistorial(BaseModel):
     """Claves de documentos autorizados que responden a la conversación actual."""
     model_config = ConfigDict(extra='forbid')
     claves: list[str] = Field(default_factory=list, max_length=40)
+
+
+class IntencionBusquedaHistorial(BaseModel):
+    """Áreas clínicas inferidas para ordenar documentos, no para filtrarlos."""
+    model_config = ConfigDict(extra='forbid')
+    areas: list[Literal['laboratorio', 'ecografia', 'rayos_x', 'recetas', 'consulta']] = Field(
+        default_factory=list, max_length=5
+    )
+    terminos_busqueda: list[str] = Field(default_factory=list, max_length=12)
+
+    @field_validator('terminos_busqueda')
+    @classmethod
+    def limpiar_terminos(cls, terminos):
+        return [termino.strip()[:80] for termino in terminos if termino.strip()]
 
 
 class Captura(BaseModel):
