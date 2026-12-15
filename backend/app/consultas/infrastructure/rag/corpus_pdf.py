@@ -74,11 +74,17 @@ def _cargar_fuente(carpeta: Path, fuente: dict) -> tuple[dict, list[dict]]:
         raise ValueError('No se indexan PDFs cifrados.')
     if not lector.pages or len(lector.pages) > MAX_PAGES:
         raise ValueError('Número de páginas vacío o superior a 800.')
+    paginas_excluidas = _validar_paginas_excluidas(fuente, len(lector.pages))
+    identificador_documento = f"{fuente['id']}:{fuente['sha256'][:16]}"
+    if paginas_excluidas:
+        identificador_documento += f":omit-{','.join(map(str, sorted(paginas_excluidas)))}"
 
     fragmentos = []
     paginas_texto = []
     paginas_vacias = 0
     for numero, pagina in enumerate(lector.pages, start=1):
+        if numero in paginas_excluidas:
+            continue
         texto = _normalizar_texto(pagina.extract_text() or '')
         if not texto:
             paginas_vacias += 1
@@ -88,7 +94,7 @@ def _cargar_fuente(carpeta: Path, fuente: dict) -> tuple[dict, list[dict]]:
         paginas_texto.append(texto)
         for orden, fragmento in enumerate(_fragmentar(texto), start=1):
             fragmentos.append({
-                'id': f"{fuente['id']}:{fuente['sha256'][:16]}:{numero}:{orden}",
+                'id': f"{identificador_documento}:{numero}:{orden}",
                 'pagina': numero, 'orden': orden, 'texto': fragmento,
             })
     contenido = '\n\n'.join(paginas_texto)
@@ -99,14 +105,29 @@ def _cargar_fuente(carpeta: Path, fuente: dict) -> tuple[dict, list[dict]]:
     if len(contenido) > 5_000_000:
         raise ValueError('El texto extraído supera el límite local de 5 MB.')
 
+    titulo = fuente['titulo'].strip()
+    if paginas_excluidas:
+        paginas = ', '.join(map(str, sorted(paginas_excluidas)))
+        titulo += f" [indexación parcial; páginas excluidas: {paginas}]"
     documento = {
-        'id': f"{fuente['id']}:{fuente['sha256'][:16]}",
-        'fuente_id': fuente['id'], 'titulo': fuente['titulo'].strip(),
+        'id': identificador_documento,
+        'fuente_id': fuente['id'], 'titulo': titulo,
         'fuente_url': fuente['fuente_url'].strip(), 'licencia': fuente['licencia'].strip(),
         'version': fuente['version'].strip(), 'archivo': ruta.name,
         'sha256': fuente['sha256'], 'contenido': contenido,
     }
     return documento, fragmentos
+
+
+def _validar_paginas_excluidas(fuente: dict, total_paginas: int) -> set[int]:
+    paginas = fuente.get('paginas_excluidas', [])
+    if not isinstance(paginas, list) or any(type(pagina) is not int for pagina in paginas):
+        raise ValueError('paginas_excluidas debe ser una lista de números enteros.')
+    if len(set(paginas)) != len(paginas):
+        raise ValueError('paginas_excluidas contiene páginas duplicadas.')
+    if any(pagina < 1 or pagina > total_paginas for pagina in paginas):
+        raise ValueError('paginas_excluidas contiene una página fuera del PDF.')
+    return set(paginas)
 
 
 def _normalizar_texto(texto: str) -> str:

@@ -232,6 +232,7 @@ class SqlAlchemyHistorialClinicoRepository:
         '''), {'paciente_id': paciente_id})).mappings().all()
         return [{
             'id': fila['informe_id'], 'tipo': 'rayos_x_externo',
+            'estudio_id': fila['estudio_id'],
             'fecha': fila['fecha_informe'] or fila['fecha_solicitud'],
             'titulo': f"Informe externo de Rayos X · {fila['estudio_nombre']}",
             'referencia': fila['referencia'], 'motivo': None,

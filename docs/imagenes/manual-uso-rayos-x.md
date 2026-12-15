@@ -1,3 +1,6 @@
+
+
+
 # Manual de uso: Rayos X con asistente de IA
 
 Para médicos y personal de Rayos X. El asistente **ordena, señala y avisa**; no diagnostica, no publica informes y no reemplaza la lectura del médico.

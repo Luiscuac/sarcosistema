@@ -8,8 +8,12 @@ function rutaFuente(fuente, pacienteId) {
     case 'laboratorio': return fuente.solicitud_id
       ? `/consultas/pacientes/${pacienteId}/laboratorio/${fuente.solicitud_id}/informe` : null
     case 'ecografia': return `/consultas/pacientes/${pacienteId}/ecografias/${fuente.id}/informe`
-    case 'rayos_x': return `/consultas/pacientes/${pacienteId}/rayos-x/${fuente.id}/informe`
+    case 'rayos_x': return `/consultas/pacientes/${pacienteId}/rayos-x/${fuente.estudio_id || fuente.id}/informe`
+    case 'rayos_x_externo': return fuente.estudio_id
+      ? `/consultas/pacientes/${pacienteId}/rayos-x/${fuente.estudio_id}/informe`
+      : null
     case 'receta_enfermeria': return `/consultas/pacientes/${pacienteId}/recetas/${fuente.id}`
+    case 'receta_farmacia': return null
     default: return null
   }
 }
@@ -143,9 +147,15 @@ export default function AnalisisHistorialChat({ pacienteId }) {
           {(mensaje.fuentes || []).map((fuente) => {
             const destino = rutaFuente(fuente, pacienteId)
             const etiqueta = `${fuente.titulo || fuente.tipo} | ${fuente.referencia || `#${fuente.id}`} | ${fuente.fecha ? new Date(fuente.fecha).toLocaleDateString() : 'Fecha sin registrar'}${fuente.motivo ? ` | ${fuente.motivo}` : ''}`
-            return destino
-              ? <Link key={fuente.clave || `${fuente.tipo}:${fuente.id}`} className="med-chat-source-link" to={destino}>{etiqueta}</Link>
-              : <span key={fuente.clave || `${fuente.tipo}:${fuente.id}`}>{etiqueta}</span>
+            return <article className="med-chat-source" key={fuente.clave || `${fuente.tipo}:${fuente.id}`}>
+              {destino
+                ? <Link className="med-chat-source-link" to={destino}>{etiqueta}</Link>
+                : <span>{etiqueta}</span>}
+              {fuente.extracto && <details className="med-chat-source-excerpt">
+                <summary>Ver extracto utilizado</summary>
+                <p>{fuente.extracto}</p>
+              </details>}
+            </article>
           })}
           {mensaje.fuentesGuias?.length > 0 && <><strong>Guías locales consultadas</strong>{mensaje.fuentesGuias.map((guia) => {
             const etiqueta = `${guia.titulo} · ${guia.version} · pág. ${guia.pagina}`

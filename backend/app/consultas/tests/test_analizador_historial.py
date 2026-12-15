@@ -47,6 +47,7 @@ async def test_intencion_ia_prioriza_laboratorio_aunque_pregunta_tenga_abreviaci
     )
 
     assert resultado['fuentes'][0]['tipo'] == 'laboratorio'
+    assert resultado['fuentes'][0]['extracto'] == 'glucosa 95'
     assert analizador.pregunta_seleccionada == 'como salio el labo?'
 
 

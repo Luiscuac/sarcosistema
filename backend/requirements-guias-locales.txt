@@ -1,2 +1,3 @@
 # Parser opcional: solo se usa durante la indexación manual de documentos locales.
 pypdf==7.4.0
+fonttools>=4.47.0,<5

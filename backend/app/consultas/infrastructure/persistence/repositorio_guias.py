@@ -1,5 +1,6 @@
 """Persistencia local de documentos guía; no contiene datos de pacientes."""
 import re
+import unicodedata
 
 from sqlalchemy import text
 
@@ -74,13 +75,22 @@ def _crear_consulta(pregunta: str, terminos: list[str], contexto: str = '') -> s
         'hemoglobina': ('hemoglobin', 'haemoglobin'),
         'hemoglobina glicosilada': ('glycated hemoglobin', 'glycated haemoglobin'),
         'anemia': ('anaemia',),
+        'presion arterial': ('blood pressure',),
+        'tension arterial': ('blood pressure',),
+        'seguimiento': ('follow up', 'follow-up', 'monitoring'),
+        'tratamiento farmacologico': ('pharmacological treatment', 'drug therapy'),
+        'adultos': ('adults',),
     }
-    entradas = [pregunta, *terminos[:12]]
-    for texto in entradas.copy():
-        normalizado = texto.casefold()
+    entradas = []
+    for texto in [*terminos[:12], pregunta]:
+        normalizado = ''.join(
+            caracter for caracter in unicodedata.normalize('NFKD', texto.casefold())
+            if not unicodedata.combining(caracter)
+        )
         for termino, equivalentes in sinonimos.items():
             if termino in normalizado:
                 entradas.extend(equivalentes)
+        entradas.append(texto)
     entradas.append(contexto)
     for texto in entradas:
         for token in re.findall(r"[\wÀ-ÿ]{2,}", texto.casefold(), flags=re.UNICODE):

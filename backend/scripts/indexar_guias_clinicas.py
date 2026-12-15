@@ -22,6 +22,12 @@ async def ejecutar(carpeta: Path) -> dict:
         if isinstance(fuente, dict) and fuente.get('indexable') is False
         and isinstance(fuente.get('id'), str)
     ]
+    paginas_omitidas = [
+        f"{fuente['id']}: {', '.join(map(str, fuente['paginas_excluidas']))}"
+        for fuente in manifiesto['fuentes']
+        if isinstance(fuente, dict) and fuente.get('indexable') is True
+        and fuente.get('paginas_excluidas')
+    ]
     try:
         async with SessionLocal.begin() as session:
             repositorio = RepositorioGuiasClinicas(session)
@@ -31,7 +37,10 @@ async def ejecutar(carpeta: Path) -> dict:
                 await repositorio.indexar(documento, fragmentos)
     finally:
         await engine.dispose()
-    return {'estado': 'indexado', 'documentos': len(corpus), 'fragmentos': total_fragmentos}
+    return {
+        'estado': 'indexado', 'documentos': len(corpus), 'fragmentos': total_fragmentos,
+        'paginas_omitidas': paginas_omitidas,
+    }
 
 
 def main():
@@ -44,6 +53,8 @@ def main():
     resultado = asyncio.run(ejecutar(args.carpeta))
     print(f"Guías locales indexadas: {resultado['documentos']} documentos, "
           f"{resultado['fragmentos']} fragmentos.")
+    if resultado['paginas_omitidas']:
+        print('Páginas omitidas (extracción parcial): ' + '; '.join(resultado['paginas_omitidas']))
 
 
 if __name__ == '__main__':

@@ -120,6 +120,7 @@ def construir_contexto_seleccionado(documentos, claves_seleccionadas,
         'id': doc['id'], 'clave': clave, 'tipo': doc['tipo'], 'titulo': doc['titulo'],
         'referencia': doc.get('referencia'), 'fecha': doc.get('fecha'),
         'motivo': doc.get('motivo'), 'solicitud_id': doc.get('solicitud_id'),
+        'estudio_id': doc.get('estudio_id'), 'extracto': _extraer_extracto(doc.get('contenido')),
     } for doc, clave, _ in seleccionados]
     return ContextoSeleccionado(
         texto='\n\n'.join(bloque for _, _, bloque in seleccionados),
@@ -135,3 +136,10 @@ def _formatear_documento(documento: dict, clave: str) -> str:
         f"Referencia: {referencia} | Fecha: {documento.get('fecha') or 'sin fecha'}\n"
         f"{documento.get('contenido') or ''}"
     )
+
+
+def _extraer_extracto(contenido, limite: int = 600) -> str:
+    texto = re.sub(r'\s+', ' ', str(contenido or '')).strip()
+    if len(texto) <= limite:
+        return texto
+    return f"{texto[:limite].rstrip()}…"
