@@ -84,3 +84,56 @@ def test_prompt_de_respuesta_prioriza_resultados_presentes_y_contexto_actual():
     assert 'respuestas anteriores del asistente' in prompt
     assert 'No afirmes que no hay resultados' in prompt
     assert 'glucosa 95 mg/dL' in prompt
+
+
+@pytest.mark.asyncio
+async def test_seleccion_con_claves_inventadas_hace_fallback_a_consultas():
+    documentos = [
+        {
+            'id': 1,
+            'tipo': 'consulta',
+            'fecha': '2026-11-10',
+            'titulo': 'Consulta médica',
+            'contenido': 'talla_cm: 165.0',
+        },
+        {
+            'id': 2,
+            'tipo': 'consulta',
+            'fecha': '2026-11-30',
+            'titulo': 'Consulta médica',
+            'contenido': 'talla_cm: 167.0',
+        },
+    ]
+
+    class Repositorio:
+        async def obtener_paciente(self, paciente_id):
+            return {'id': paciente_id}
+
+        async def listar_documentos_historial(self, paciente_id):
+            return documentos
+
+    class Analizador:
+        modelo = 'modelo-ficticio'
+
+        async def interpretar_pregunta_historial(self, pregunta, conversacion):
+            return type('Intencion', (), {
+                'areas': [], 'terminos_busqueda': []
+            })()
+
+        async def seleccionar_fuentes_historial(
+            self, candidatos, pregunta, conversacion, pistas_busqueda=''
+        ):
+            return type('Seleccion', (), {
+                'claves': ['talla_cm: 167.0', 'talla_cm: 165.0']
+            })()
+
+        async def analizar_historial(self, contexto, pregunta, conversacion):
+            assert 'talla_cm: 165.0' in contexto
+            assert 'talla_cm: 167.0' in contexto
+            return type('Respuesta', (), {'respuesta': 'Tallas: 165 y 167 cm.'})()
+
+    resultado = await AnalizarHistorial(Repositorio(), lambda: Analizador()).ejecutar(
+        1, 'Lista las tallas de las consultas', []
+    )
+
+    assert resultado['fuentes_analizadas'] == 2

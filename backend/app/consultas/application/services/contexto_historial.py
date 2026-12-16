@@ -75,14 +75,41 @@ def tipos_prioritarios_pregunta(pregunta: str) -> list[str]:
     texto = ''.join(c for c in texto if not unicodedata.combining(c))
     texto = re.sub(r'[^a-z0-9]+', ' ', texto)
     terminos = {
+        'consulta': (
+            'talla', 'estatura', 'peso', 'temperatura', 'presion', 'pulso',
+            'frecuencia cardiaca', 'frecuencia respiratoria', 'saturacion',
+            'signos vitales', 'consulta', 'consultas', 'historial clinico', 'evolucion clinica',
+        ),
         'ecografia': ('ecografia', 'ultrason'),
-        'laboratorio': ('laboratorio', 'hemograma', 'glucosa', 'creatinina'),
+        'laboratorio': ('laboratorio', 'hemograma', 'glucosa', 'creatinina', 'analitica', 'analisis de sangre'),
         'rayos_x': ('rayos x', 'radiografia', 'radiologia', 'placa'),
         'recetas': ('receta', 'medicamento', 'farmacia'),
-        'consulta': ('consulta', 'consultas', 'historial clinico', 'evolucion clinica'),
     }
     return [tipo for tipo, expresiones in terminos.items()
             if any(expresion in texto for expresion in expresiones)]
+
+
+def terminos_busqueda_pregunta(pregunta: str) -> list[str]:
+    texto = unicodedata.normalize('NFKD', pregunta.casefold())
+    texto = ''.join(c for c in texto if not unicodedata.combining(c))
+    texto = re.sub(r'[^a-z0-9]+', ' ', texto)
+    candidatos = {
+        'talla': ('talla', 'estatura', 'altura'),
+        'peso': ('peso',),
+        'temperatura': ('temperatura',),
+        'presion': ('presion', 'arterial'),
+        'frecuencia cardiaca': ('frecuencia cardiaca', 'pulso'),
+        'frecuencia respiratoria': ('frecuencia respiratoria', 'respiracion'),
+        'saturacion': ('saturacion', 'oxigeno'),
+        'ecografia': ('ecografia', 'ultrason'),
+        'laboratorio': ('laboratorio', 'hemograma', 'glucosa', 'creatinina'),
+        'radiologia': ('rayos x', 'radiografia', 'radiologia', 'placa'),
+        'receta': ('receta', 'medicamento', 'farmacia'),
+    }
+    encontrados = []
+    for expresiones in candidatos.values():
+        encontrados.extend(expresion for expresion in expresiones if expresion in texto)
+    return list(dict.fromkeys(encontrados))
 
 
 def tipos_de_documento(documento: dict) -> set[str]:

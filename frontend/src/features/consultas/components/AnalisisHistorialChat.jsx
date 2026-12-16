@@ -159,7 +159,16 @@ export default function AnalisisHistorialChat({ pacienteId }) {
           })}
           {mensaje.fuentesGuias?.length > 0 && <><strong>Guías locales consultadas</strong>{mensaje.fuentesGuias.map((guia) => {
             const etiqueta = `${guia.titulo} · ${guia.version} · pág. ${guia.pagina}`
-            return <a key={guia.fragmento_id} className="med-chat-source-link" href={guia.fuente_url} target="_blank" rel="noreferrer">{etiqueta}</a>
+            return <article className="med-chat-source" key={guia.fragmento_id}>
+              <strong>{etiqueta}</strong>
+              {guia.cita && <details className="med-chat-source-excerpt">
+                <summary>Cita textual utilizada</summary>
+                <blockquote>{guia.cita}</blockquote>
+              </details>}
+              {guia.fuente_url && <a className="med-chat-source-link" href={guia.fuente_url} target="_blank" rel="noreferrer">
+                Abrir fuente original
+              </a>}
+            </article>
           })}</>}
         </div>}</div></div>)}
     </div>
