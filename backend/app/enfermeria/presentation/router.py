@@ -7,6 +7,7 @@ from app.accesos.presentation.dependencies.current_user import usuario_actual
 from app.accesos.presentation.dependencies.role_required import requiere_rol
 from app.config.database import get_db
 from app.config.settings import settings
+from app.consultas.domain.alergias import alergias_en_receta
 from app.consultas.application.ports.extractor_clinico import ErrorExtractor
 from app.consultas.infrastructure.ia.extractor.ollama_extractor import OllamaExtractorClinico
 from app.enfermeria.application.use_cases.extraer_datos_admision import ExtraerDatosAdmision

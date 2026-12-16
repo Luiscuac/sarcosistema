@@ -26,6 +26,7 @@ from app.consultas.infrastructure.persistence.historial_clinico_repository impor
 from app.consultas.infrastructure.persistence.repository import SqlAlchemyConsultaRepository
 from app.consultas.presentation.schemas import (
     AnalisisHistorialRequest,
+    AlergiasMedicamentos,
     ConsultaNueva,
     ExtraerDatosRequest,
     MensajeAnalisis,

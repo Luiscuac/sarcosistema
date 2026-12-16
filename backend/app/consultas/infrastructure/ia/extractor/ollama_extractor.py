@@ -20,7 +20,7 @@ class OllamaExtractorClinico:
                 {'role': 'user', 'content': transcripcion},
             ], CapturaModelo)
         except ErrorModeloLocal as exc:
-            raise ErrorExtractor(str(exc)) from None
+            raise ErrorExtractor(f"{exc}. Puedes continuar manualmente.") from None
         return validar_propuesta(captura.propuestas(), transcripcion)
 
 
