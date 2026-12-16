@@ -8,19 +8,19 @@ import { formatearFechaHora } from '../../../../shared/utils/formatearFecha.js'
 
 // Devuelve la URL de la vista, null mientras carga y false si falló la carga.
 export function useVistaImagen(archivoId) {
-  const [url, setUrl] = useState(null)
+  const [vista, setVista] = useState(null)
   useEffect(() => {
     if (!archivoId) return undefined
     let vigente = true
     let creada
     obtenerVistaImagen(archivoId).then(blob => {
       creada = URL.createObjectURL(blob)
-      if (vigente) setUrl(creada)
+      if (vigente) setVista({ archivoId, url: creada })
       else URL.revokeObjectURL(creada)
-    }).catch(() => { if (vigente) setUrl(false) })
+    }).catch(() => { if (vigente) setVista({ archivoId, url: false }) })
     return () => { vigente = false; if (creada) URL.revokeObjectURL(creada) }
   }, [archivoId])
-  return url
+  return vista?.archivoId === archivoId ? vista?.url ?? null : null
 }
 
 function Miniatura({ imagen, proyecciones, editable, ocupado, onAsignar, onRetirar, onAbrir }) {

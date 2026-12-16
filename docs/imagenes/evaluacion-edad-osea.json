@@ -1,0 +1,189 @@
+{
+  "modelo_integrado": "ianpan/bone-age",
+  "revision": "ac5c95d694bc4b9add0b46cef221f74eb88bea79",
+  "variante": "Sin recorte ni ajuste de histograma",
+  "semilla": 1701,
+  "seleccion_n": 39,
+  "confirmacion_n": 161,
+  "seleccion": {
+    "thyrops": {
+      "casos": 39,
+      "estimados": 39,
+      "rechazos": 0,
+      "mae_meses": 10.19,
+      "mediana_error_meses": 5.71,
+      "max_error_meses": 78.51,
+      "rmse_meses": 16.85,
+      "sesgo_meses": 4.17,
+      "dentro_de_6_meses_pct": 51.3,
+      "dentro_de_12_meses_pct": 71.8,
+      "mediana_segundos": 0.33
+    },
+    "medilab": {
+      "casos": 39,
+      "estimados": 39,
+      "rechazos": 0,
+      "mae_meses": 12.94,
+      "mediana_error_meses": 11.53,
+      "max_error_meses": 60.86,
+      "rmse_meses": 17.76,
+      "sesgo_meses": -4.23,
+      "dentro_de_6_meses_pct": 33.3,
+      "dentro_de_12_meses_pct": 59.0,
+      "mediana_segundos": 0.33
+    },
+    "ianpan-sin-histograma": {
+      "casos": 39,
+      "estimados": 39,
+      "rechazos": 0,
+      "mae_meses": 3.5,
+      "mediana_error_meses": 3.24,
+      "max_error_meses": 12.47,
+      "rmse_meses": 4.48,
+      "sesgo_meses": 1.67,
+      "dentro_de_6_meses_pct": 87.2,
+      "dentro_de_12_meses_pct": 97.4,
+      "mediana_segundos": 0.09
+    },
+    "ianpan-histograma": {
+      "casos": 39,
+      "estimados": 39,
+      "rechazos": 0,
+      "mae_meses": 3.65,
+      "mediana_error_meses": 3.32,
+      "max_error_meses": 11.05,
+      "rmse_meses": 4.49,
+      "sesgo_meses": 1.7,
+      "dentro_de_6_meses_pct": 87.2,
+      "dentro_de_12_meses_pct": 100,
+      "mediana_segundos": 0.1
+    }
+  },
+  "confirmacion": {
+    "thyrops": {
+      "casos": 161,
+      "estimados": 161,
+      "rechazos": 0,
+      "mae_meses": 8.49,
+      "mediana_error_meses": 5.91,
+      "max_error_meses": 91.18,
+      "rmse_meses": 13.6,
+      "sesgo_meses": -0.88,
+      "dentro_de_6_meses_pct": 52.2,
+      "dentro_de_12_meses_pct": 82.0,
+      "mediana_segundos": 0.31
+    },
+    "medilab": {
+      "casos": 161,
+      "estimados": 161,
+      "rechazos": 0,
+      "mae_meses": 11.33,
+      "mediana_error_meses": 9.49,
+      "max_error_meses": 56.0,
+      "rmse_meses": 14.23,
+      "sesgo_meses": -4.86,
+      "dentro_de_6_meses_pct": 30.4,
+      "dentro_de_12_meses_pct": 62.1,
+      "mediana_segundos": 0.32
+    },
+    "ianpan-sin-histograma": {
+      "casos": 161,
+      "estimados": 161,
+      "rechazos": 0,
+      "mae_meses": 4.64,
+      "mediana_error_meses": 3.74,
+      "max_error_meses": 20.87,
+      "rmse_meses": 5.81,
+      "sesgo_meses": 0.84,
+      "dentro_de_6_meses_pct": 69.6,
+      "dentro_de_12_meses_pct": 98.1,
+      "mediana_segundos": 0.08
+    },
+    "ianpan-histograma": {
+      "casos": 161,
+      "estimados": 161,
+      "rechazos": 0,
+      "mae_meses": 4.51,
+      "mediana_error_meses": 3.68,
+      "max_error_meses": 21.89,
+      "rmse_meses": 5.73,
+      "sesgo_meses": 0.8,
+      "dentro_de_6_meses_pct": 71.4,
+      "dentro_de_12_meses_pct": 98.8,
+      "mediana_segundos": 0.1
+    }
+  },
+  "por_sexo_confirmacion": {
+    "F": {
+      "casos": 80,
+      "estimados": 80,
+      "rechazos": 0,
+      "mae_meses": 4.67,
+      "mediana_error_meses": 3.71,
+      "max_error_meses": 12.27,
+      "rmse_meses": 5.7,
+      "sesgo_meses": 0.69,
+      "dentro_de_6_meses_pct": 71.2,
+      "dentro_de_12_meses_pct": 98.8,
+      "mediana_segundos": 0.08
+    },
+    "M": {
+      "casos": 81,
+      "estimados": 81,
+      "rechazos": 0,
+      "mae_meses": 4.61,
+      "mediana_error_meses": 3.76,
+      "max_error_meses": 20.87,
+      "rmse_meses": 5.92,
+      "sesgo_meses": 0.99,
+      "dentro_de_6_meses_pct": 67.9,
+      "dentro_de_12_meses_pct": 97.5,
+      "mediana_segundos": 0.08
+    }
+  },
+  "peor_caso_confirmacion": {
+    "id": "4432.png",
+    "sexo": "M",
+    "referencia_meses": 112.02,
+    "estimacion_meses": 132.88894653320312,
+    "error_meses": 20.86894653320313,
+    "segundos": 0.08885749999899417
+  },
+  "auditoria_thyrops": {
+    "max_diferencia_tensor": 0.0,
+    "max_diferencia_meses": 0.0
+  },
+  "auditoria_ianpan": {
+    "max_diferencia_meses": 0.0,
+    "comparaciones": 8
+  },
+  "sha256_plan": "9ce592896dd7a0797c63557be2cefe86e43122463e83bf05d56b0d10aed1d317",
+  "sha256_anotaciones": "69e6c73a9f2c5c2f90b6171d8c30f149c04a87f06b79641a0254d17cd40c9743",
+  "total_200_descriptivo": {
+    "casos": 200,
+    "estimados": 200,
+    "rechazos": 0,
+    "mae_meses": 4.42,
+    "mediana_error_meses": 3.65,
+    "max_error_meses": 20.87,
+    "rmse_meses": 5.58,
+    "sesgo_meses": 1.0,
+    "dentro_de_6_meses_pct": 73.0,
+    "dentro_de_12_meses_pct": 98.0,
+    "mediana_segundos": 0.08
+  },
+  "limite": "Prueba retrospectiva RSNA. Falta evaluación externa en población del hospital.",
+  "tiempo_cpu_12_casos": {
+    "casos": 12,
+    "estimados": 12,
+    "rechazos": 0,
+    "mae_meses": 3.83,
+    "mediana_error_meses": 1.96,
+    "max_error_meses": 10.34,
+    "rmse_meses": 5.02,
+    "sesgo_meses": -1.57,
+    "dentro_de_6_meses_pct": 75.0,
+    "dentro_de_12_meses_pct": 100,
+    "mediana_segundos": 1.18
+  }
+}

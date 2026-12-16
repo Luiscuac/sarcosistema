@@ -228,11 +228,12 @@ El servicio opcional de TorchXRayVision analiza archivos locales en CPU y devuel
 
 La integración conserva `/imagenes` para la bandeja de Ecografía del rol `imagenes` y agrega `/imagenes/rayos-x` para el médico solicitante: imagen autenticada, informe publicado de solo lectura, análisis controlado con RAG local y revisión explícita separada del diagnóstico. La API de asistencia está bajo `/imagenes/analisis`, separada de la clínica de Ecografía. Requiere habilitación optativa, modelos/corpus preparados y migraciones; no necesita un LLM ni carga Torch al arrancar los módulos manuales. Preparación, demostración ficticia, pruebas reales y límites de la verificación offline: [`docs/imagenes/integracion-local.md`](docs/imagenes/integracion-local.md).
 
-## QR de informes
-
-Al cerrar una consulta, publicar el informe final de laboratorio o ecografía, o guardar una receta publicada, el backend conserva una copia inmutable del informe y crea un enlace QR permanente. El botón **Mostrar QR** consulta ese enlace y presenta el código. Si el informe no tiene enlace todavía, lo crea al pulsarlo, siempre que el informe ya esté finalizado. El enlace descarga únicamente esa copia y queda invalidado cuando se elimina el informe de origen.
-
-Para que los teléfonos abran el frontend correcto, configura `VITE_PUBLIC_APP_URL` en `frontend/.env` con la URL pública del despliegue antes de compilar. Los informes finalizados antes de instalar la revisión `20261207_0023` recibirán su QR la primera vez que se pulse **Mostrar QR**.
+La estimación experimental de edad ósea está en **Rayos X → Edad ósea**, en el
+espacio del médico y en la ficha del paciente. Rayos X carga la placa PA de mano
+y muñeca izquierdas y completa la adquisición; el médico ejecuta la IA y guarda
+su revisión por separado del informe. Requiere la migración `20261215_0023`. Los pasos para
+preparar el modelo local, repetir la evaluación y presentar el recorrido están
+en la [guía de demostración](docs/imagenes/demo-edad-osea.md).
 
 ## Pruebas y comprobaciones
 

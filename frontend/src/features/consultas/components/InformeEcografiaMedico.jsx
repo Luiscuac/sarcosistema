@@ -49,6 +49,7 @@ export default function InformeEcografiaMedico() {
   const estudio = historial.data?.estudios_imagen?.find(e => e.estudio_id === Number(estudioId))
   const rayosX = ubicacion.pathname.includes('/rayos-x/') || /radiograf|rayos x/i.test(estudio?.tipo_estudio_nombre || '')
   const esTorax = rayosX && /t[oó]rax/i.test(estudio?.tipo_estudio_nombre || '')
+  const esEdadOsea = rayosX && /edad [oó]sea/i.test(estudio?.tipo_estudio_nombre || '')
   const seccionVolver = rayosX ? 'rayos_x' : 'imagenes'
 
   if (historial.isPending || paciente.isPending) return <section className="lab-report-page"><p role="status">Cargando informe de imágenes…</p></section>

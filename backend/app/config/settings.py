@@ -27,6 +27,7 @@ class Settings(BaseSettings):
     clinical_guides_enabled: bool = False
     clinical_guides_dir: str = '.datasets/guias-clinicas'
     radiology_ai_enabled: bool = False
+    radiology_bone_age_enabled: bool = False
     radiology_storage_dir: str = '.storage/radiologia'
     radiology_vision_min_free_mib: int = Field(default=4096,ge=2048)
     # Mapas de calor solo en pulmones si la segmentación local está preparada (scripts.preparar_segmentacion_pulmonar).

@@ -7,6 +7,7 @@ import { edad, fecha } from '../utils/paciente.js'
 import SolicitudEcografia from '../../ecografia/components/SolicitudEcografia.jsx'
 import SolicitudRayosX from '../../rayos_x/compartido/SolicitudRayosX.jsx'
 import ExamenesComplementarios from './ExamenesComplementarios.jsx'
+import EstudiosEdadOsea from './EstudiosEdadOsea.jsx'
 import RegistrosPublicados from '../../enfermeria/components/RegistrosPublicados.jsx'
 import RecetaMedica from './RecetaMedica.jsx'
 import { nombreSexo } from '../../../shared/utils/personas.js'
@@ -126,6 +127,7 @@ export default function PacienteFicha({ id, usuario }) {
     </div>}
     {seccion === 'rayos_x' && <div className="med-patient-tab-content">
       <SolicitudRayosX pacienteId={id} usuario={usuario} />
+      <EstudiosEdadOsea key={id} pacienteId={id} usuario={usuario} />
       <ExamenesComplementarios historial={historial} pacienteId={id} modalidad="rayos_x" />
     </div>}
   </>

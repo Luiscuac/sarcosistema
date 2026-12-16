@@ -10,6 +10,7 @@ from app.imagenes.presentation.descargas import router as descargas_router
 from app.imagenes.presentation.router_analisis import router as analisis_router
 from app.imagenes.presentation.router_clinico import router as clinico_router
 from app.imagenes.presentation.router_radiologia import router as radiologia_router
+from app.imagenes.presentation.router_edad_osea import router as edad_osea_router
 
 router = APIRouter(prefix='/imagenes', tags=['imagenes'])
 
@@ -17,3 +18,4 @@ router.include_router(clinico_router)
 router.include_router(analisis_router)
 router.include_router(descargas_router)
 router.include_router(radiologia_router)
+router.include_router(edad_osea_router)

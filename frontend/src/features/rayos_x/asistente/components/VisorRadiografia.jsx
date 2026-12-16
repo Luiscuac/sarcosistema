@@ -16,7 +16,7 @@ const ICONOS = {
 }
 
 /** Visor de radiografía: zoom, desplazamiento, brillo/contraste, inversión y capa de mapa de calor. */
-export default function VisorRadiografia({ url, alt, vision, mapa, onMapa }) {
+export default function VisorRadiografia({ url, alt, vision, mapa, onMapa, ayudaPlegable = false }) {
   const [zoom, setZoom] = useState(1)
   const [desplazamiento, setDesplazamiento] = useState({ x: 0, y: 0 })
   const [brillo, setBrillo] = useState(100)
@@ -90,6 +90,7 @@ export default function VisorRadiografia({ url, alt, vision, mapa, onMapa }) {
             width: pct(zona.ancho * region.ancho), height: pct(zona.alto * region.alto) }} />}
       </div>
     </div>
-    <p className="rx-visor-ayuda">Rueda del ratón: zoom · arrastrar: mover · doble clic: restablecer.{mapa ? ` El mapa muestra dónde se apoyó el modelo${vision?.mapas_calor?.restringido_a_pulmones ? ' (limitado a los campos pulmonares)' : ''}, no la ubicación confirmada de una lesión.` : ''}</p>
+    {ayudaPlegable ? <details className="eo-ayuda-visor"><summary>Cómo usar el visor</summary><p>Usa + y − para ampliar o alejar. Arrastra la imagen ampliada para moverla y pulsa «Restablecer vista» para volver al inicio.</p><p>El brillo, el contraste y el zoom solo cambian la visualización; la IA analiza el archivo original.</p></details>
+      : <p className="rx-visor-ayuda">Rueda del ratón: zoom · arrastrar: mover · doble clic: restablecer.{mapa ? ` El mapa muestra dónde se apoyó el modelo${vision?.mapas_calor?.restringido_a_pulmones ? ' (limitado a los campos pulmonares)' : ''}, no la ubicación confirmada de una lesión.` : ''}</p>}
   </div>
 }
