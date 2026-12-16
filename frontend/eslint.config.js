@@ -18,6 +18,7 @@ export default [
         localStorage: 'readonly',
         sessionStorage: 'readonly',
         URL: 'readonly',
+        AbortController: 'readonly',
         crypto: 'readonly',
         fetch: 'readonly',
         FormData: 'readonly',
