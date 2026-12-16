@@ -46,6 +46,22 @@ async def test_token_valido_identifica_al_usuario(client, usuarios):
     assert respuesta.json()["identificador_acceso"] == usuarios.identificador_acceso
 
 
+async def test_renovar_exige_token_vigente_y_conserva_la_identidad(client, usuarios):
+    original = _token(minutos=5, rol='medico')
+    headers = {'Authorization': f'Bearer {original}'}
+    respuesta = await client.post('/accesos/renovar', headers=headers)
+    assert respuesta.status_code == 200
+    nuevo = jwt.decode(respuesta.json()['access_token'], SECRET, algorithms=['HS256'])
+    anterior = jwt.decode(original, SECRET, algorithms=['HS256'])
+    assert nuevo['sub'] == str(usuarios.id)
+    assert nuevo['rol'] == usuarios.rol
+    assert nuevo['exp'] > anterior['exp']
+    vencido = _token(minutos=-1)
+    assert (await client.post('/accesos/renovar', headers={'Authorization': f'Bearer {vencido}'})).status_code == 401
+    usuarios.activo = False
+    assert (await client.post('/accesos/renovar', headers=headers)).status_code == 401
+
+
 @pytest.mark.asyncio
 async def test_cuenta_inactiva_no_inicia_sesion(client, usuarios):
     usuarios.activo = False

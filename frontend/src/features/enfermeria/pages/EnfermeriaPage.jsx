@@ -102,7 +102,7 @@ export default function EnfermeriaPage({ usuario, logout }) {
 
   const hayCambios = !formularioVacio(form)
   const blocker = useBlocker(({ currentLocation, nextLocation }) =>
-    hayCambios && !salidaConfirmada.current && currentLocation.pathname !== nextLocation.pathname)
+    Boolean(sessionStorage.getItem('token')) && hayCambios && !salidaConfirmada.current && currentLocation.pathname !== nextLocation.pathname)
 
   useEffect(() => {
     const timer = setTimeout(() => { setBuscar(entrada.trim()); setPagina(1) }, 350)

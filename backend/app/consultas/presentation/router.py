@@ -172,6 +172,16 @@ async def obtener_paciente(
     return paciente
 
 
+@router.put('/pacientes/{paciente_id}/alergias-medicamentos')
+async def actualizar_alergias(
+    paciente_id: int, datos: AlergiasMedicamentos,
+    usuario: Usuario = Depends(usuario_actual), repo: SqlAlchemyConsultaRepository = Depends(get_repository),
+):
+    if not await repo.actualizar_alergias(paciente_id, usuario.id, datos.medicamentos):
+        raise HTTPException(404, 'Paciente no encontrado.')
+    return datos
+
+
 @router.get('/pacientes/{paciente_id}/historial')
 async def historial(
     paciente_id: int, pagina: int = Query(default=1, ge=1),

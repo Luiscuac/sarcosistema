@@ -334,6 +334,73 @@
 .med-fields .med-field-wide { grid-column: 1 / -1; }
 .med-fields label abbr { color: var(--danger-text); text-decoration: none; }
 .med-fields :is(input, textarea):focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; border-color: var(--brand); }
+
+.med-allergy-select {
+  width: min(100%, 25rem);
+  min-height: 44px;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-card);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.med-allergy-select:is(:hover, :focus-visible):enabled {
+  border-color: var(--brand);
+  background: var(--brand-hover-soft);
+}
+
+.med-allergy-select:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.med-allergy-select:disabled {
+  color: var(--muted);
+  background: var(--surface);
+  cursor: default;
+}
+
+@supports (appearance: base-select) and selector(::picker(select)) {
+  .med-allergy-select,
+  .med-allergy-select::picker(select) { appearance: base-select; }
+
+  .med-allergy-select::picker(select) {
+    margin-block: 4px;
+    padding: 4px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface-card);
+    color: var(--ink);
+    box-shadow: 0 8px 24px #202a3426;
+  }
+
+  .med-allergy-select::picker-icon { color: var(--brand); }
+  .med-allergy-select:open::picker-icon { rotate: 180deg; }
+
+  .med-allergy-select option {
+    gap: 10px;
+    min-height: 40px;
+    padding: 8px 10px;
+    border-radius: 6px;
+  }
+
+  .med-allergy-select option:checked {
+    background: var(--brand-soft);
+    color: var(--brand-strong);
+    font-weight: 650;
+  }
+
+  .med-allergy-select option:is(:hover, :focus-visible) {
+    background: var(--brand-soft);
+    outline: 1px solid var(--brand);
+    outline-offset: -1px;
+  }
+}
+
 .med-prescription-meds { display: grid; gap: 12px; }
 .med-prescription-meds h3 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 14px; }
 .med-prescription-meds h3 span { display: grid; place-items: center; min-width: 21px; height: 21px; padding: 0 5px; border-radius: 999px; background: #edf2f2; color: #46535e; font-size: 10px; }

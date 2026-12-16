@@ -1,8 +1,22 @@
 from uuid import UUID
+from typing import Annotated
 from math import isfinite
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from app.consultas.domain.extraccion import CampoClinico
+from app.consultas.domain.alergias import normalizar_medicamento
+
+
+class AlergiasMedicamentos(BaseModel):
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
+    medicamentos: list[Annotated[str, Field(min_length=1, max_length=300)]] | None = Field(max_length=50)
+
+    @field_validator('medicamentos')
+    @classmethod
+    def sin_duplicados(cls, nombres):
+        if nombres is None:
+            return None
+        return list({normalizar_medicamento(nombre): nombre for nombre in nombres}.values())
 
 
 class MensajeAnalisis(BaseModel):

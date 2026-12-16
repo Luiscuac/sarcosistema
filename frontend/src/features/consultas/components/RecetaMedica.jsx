@@ -10,6 +10,8 @@ import Boton from '../../../shared/ui/Boton.jsx'
 import { fechaHoy, formatearFechaHora } from '../../../shared/utils/formatearFecha.js'
 import CompartirInformeQR from '../../../shared/ui/CompartirInformeQR.jsx'
 import { obtenerEnlaceInformePermanente } from '../../../shared/api/informesApi.js'
+import { alergiasEnReceta } from '../utils/alergias.js'
+import AlergiasMedicamentos from './AlergiasMedicamentos.jsx'
 
 const medicamentoVacio = () => ({ nombre_generico: '', forma_concentracion: '', indicaciones: '', cantidad_recetada: '' })
 
@@ -86,8 +88,16 @@ export default function RecetaMedica({ paciente, mode = 'lista', recetaId }) {
       notificar('Receta emitida y enviada a farmacia.', 'exito')
       navigate(`/consultas/pacientes/${paciente.id}?seccion=receta`, { replace: true })
     },
-    onError: () => setConfirmando(false) })
+    onError: async (error) => {
+      setConfirmando(false)
+      if (error.response?.data?.detail?.codigo === 'alergia_medicamento') {
+        await cache.invalidateQueries({ queryKey: ['consultas', 'paciente'] })
+      }
+    } })
+  const alergiasDetectadas = alergiasEnReceta(paciente.alergias_medicamentos, medicamentos)
+  const alergiasServidor = mutation.error?.response?.data?.detail?.medicamentos
   const actualizar = (i, campo, valor) => {
+    mutation.reset()
     setMedicamentos(actual => actual.map((m, n) => n === i ? { ...m, [campo]: valor } : m))
     setErrorMedicamentos('')
   }
@@ -97,6 +107,7 @@ export default function RecetaMedica({ paciente, mode = 'lista', recetaId }) {
     setErrorMedicamentos('')
   }
   function quitarMedicamento(indice) {
+    mutation.reset()
     const restantes = medicamentos.filter((_, n) => n !== indice)
     setMedicamentos(restantes)
     setMedicamentoActivo(actual => actual > indice ? actual - 1 : Math.min(actual, restantes.length - 1))
@@ -104,6 +115,7 @@ export default function RecetaMedica({ paciente, mode = 'lista', recetaId }) {
   }
   function revisar(evento) {
     evento.preventDefault()
+    if (alergiasDetectadas.length) return
     const incompleto = medicamentos.findIndex(m => !m.nombre_generico.trim() || !m.forma_concentracion.trim() || !m.indicaciones.trim())
     if (incompleto !== -1) {
       setMedicamentoActivo(incompleto)
@@ -113,6 +125,10 @@ export default function RecetaMedica({ paciente, mode = 'lista', recetaId }) {
     setConfirmando(true)
   }
   function emitir() {
+    if (alergiasDetectadas.length) {
+      setConfirmando(false)
+      return
+    }
     // Fecha de calendario local: con toISOString() las recetas de la noche quedaban con fecha de mañana.
     mutation.mutate({ fecha: fechaHoy(), diagnostico_principal: diagnostico.trim(),
       medicamentos: medicamentos.map(m => ({ ...m, cantidad_dispensada: null, valor_unitario: null, valor_total: null })) })
@@ -128,6 +144,7 @@ export default function RecetaMedica({ paciente, mode = 'lista', recetaId }) {
           </div>
           <Link className="med-prescription-back" to={`/consultas/pacientes/${paciente.id}?seccion=receta`}>Volver a recetas</Link>
         </div>
+        <AlergiasMedicamentos paciente={paciente} />
         <form className="med-form med-prescription-form" onSubmit={revisar}>
           <div className="med-fields med-fields--single">
             <label><span>Diagnóstico <abbr title="Obligatorio">*</abbr></span>
@@ -161,9 +178,12 @@ export default function RecetaMedica({ paciente, mode = 'lista', recetaId }) {
             </nav>
             <button type="button" className="med-add-button" onClick={agregarMedicamento}>+ Añadir otro medicamento</button>
           </div>
-          {mutation.isError && <p role="alert" className="med-error">No se pudo emitir la receta. Revisa los datos e inténtalo de nuevo.</p>}
+          {(alergiasDetectadas.length > 0 || alergiasServidor?.length > 0) && <p role="alert" className="med-error">
+            La receta coincide con una alergia registrada a {(alergiasDetectadas.length ? alergiasDetectadas : alergiasServidor).join(', ')}. Revisa los medicamentos antes de emitirla.
+          </p>}
+          {mutation.isError && !alergiasServidor?.length && <p role="alert" className="med-error">No se pudo emitir la receta. Revisa los datos e inténtalo de nuevo.</p>}
           <div className="med-form-actions">
-            <Boton type="submit" disabled={mutation.isPending}>{mutation.isPending ? 'Emitiendo…' : 'Revisar y emitir…'}</Boton>
+            <Boton type="submit" disabled={mutation.isPending || alergiasDetectadas.length > 0}>{mutation.isPending ? 'Emitiendo…' : 'Revisar y emitir…'}</Boton>
           </div>
         </form>
       </>

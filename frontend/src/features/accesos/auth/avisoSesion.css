@@ -1,0 +1,15 @@
+.aviso-sesion {
+  position: fixed;
+  z-index: 10000;
+  inset: 16px 16px auto auto;
+  width: min(320px, calc(100vw - 32px));
+  padding: 16px;
+  border: 1px solid #bf8428;
+  border-radius: 10px;
+  background: #fff5df;
+  color: #52330d;
+  box-shadow: 0 4px 20px #0002;
+}
+
+.aviso-sesion p { margin: 5px 0; }
+.aviso-sesion span { font-variant-numeric: tabular-nums; }

@@ -9,3 +9,8 @@ export async function obtenerUsuarioActual() {
   const { data } = await httpClient.get('/accesos/yo')
   return data
 }
+
+export async function renovarSesion() {
+  const { data } = await httpClient.post('/accesos/renovar', undefined, { timeout: 10000 })
+  return data.access_token
+}

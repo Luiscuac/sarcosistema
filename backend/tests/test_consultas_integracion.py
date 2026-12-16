@@ -77,6 +77,23 @@ async def test_flujo_postgresql_login_busqueda_consulta_historial_reintento(clie
                 historia = await client.get(f'/consultas/pacientes/{paciente}/historial', headers=headers)
                 assert historia.status_code == 200, historia.text
                 assert historia.json()['total'] == 1
+                ruta_paciente = f'/consultas/pacientes/{paciente}'
+                assert (await client.get(ruta_paciente, headers=headers)).json()['alergias_medicamentos'] is None
+                alergias = await client.put(f'{ruta_paciente}/alergias-medicamentos', headers=headers,
+                                            json={'medicamentos': ['Amoxicilina']})
+                assert alergias.status_code == 200, alergias.text
+                assert (await client.get(ruta_paciente, headers=headers)).json()['alergias_medicamentos'] == ['Amoxicilina']
+                ruta_receta = f'/enfermeria/pacientes/{paciente}/recetas-medicas'
+                medicamento = {'nombre_generico': 'AMÓXICILINA + ácido clavulánico', 'forma_concentracion': 'ficticia',
+                               'indicaciones': 'prueba de integración'}
+                bloqueada = await client.post(ruta_receta, headers=headers, json={'medicamentos': [medicamento]})
+                assert bloqueada.status_code == 409, bloqueada.text
+                permitida = await client.post(ruta_receta, headers=headers, json={
+                    'medicamentos': [{**medicamento, 'nombre_generico': 'Producto de prueba'}],
+                })
+                assert permitida.status_code == 201, permitida.text
+                recetas = await client.get(f'/enfermeria/pacientes/{paciente}/recetas-publicadas', headers=headers)
+                assert [r['id'] for r in recetas.json()] == [permitida.json()['id']]
                 await sesion.execute(text("UPDATE public.paciente SET estado = 'inactivo' WHERE id = :id"), {'id': paciente})
                 detalle = await client.get(f"/consultas/{consulta['id']}", headers=headers)
                 assert detalle.json()['tratamiento'] == 'Indicaciones ficticias'
@@ -84,7 +101,7 @@ async def test_flujo_postgresql_login_busqueda_consulta_historial_reintento(clie
                 assert (await client.get(f'/consultas/pacientes/{paciente}', headers=headers)).status_code == 404
                 auditorias = (await sesion.execute(text('''
                     SELECT count(*) FROM public.auditoria_accion
-                    WHERE usuario_id = :usuario AND referencia_registro = :id
+                    WHERE usuario_id = :usuario AND referencia_registro = :id AND entidad_afectada = 'consulta'
                 '''), {'usuario': usuario, 'id': str(consulta['id'])})).scalar_one()
                 assert auditorias == 1
                 rol_lab = (await sesion.execute(text("SELECT id FROM public.rol WHERE codigo='laboratorio'"))).scalar_one()

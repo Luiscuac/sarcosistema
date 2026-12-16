@@ -70,10 +70,23 @@ class SqlAlchemyConsultaRepository:
 
     async def obtener_paciente(self, id: int):
         fila = (await self.db.execute(text(f'''
-            SELECT {PACIENTE_CAMPOS} FROM public.paciente p
+            SELECT {PACIENTE_CAMPOS}, p.alergias_medicamentos FROM public.paciente p
             WHERE p.id = :id AND p.estado = 'activo'
         '''), {'id': id})).mappings().one_or_none()
         return dict(fila) if fila else None
+
+    async def actualizar_alergias(self, paciente_id, usuario_id, medicamentos):
+        paciente = (await self.db.execute(text('''
+            UPDATE public.paciente SET alergias_medicamentos = CAST(:medicamentos AS text[]), updated_at = now()
+            WHERE id = :id AND estado = 'activo' RETURNING id
+        '''), {'id': paciente_id, 'medicamentos': medicamentos})).scalar_one_or_none()
+        if paciente is None:
+            return False
+        await self.db.execute(text('''
+            INSERT INTO public.auditoria_accion (fecha_hora, usuario_id, accion, entidad_afectada, referencia_registro)
+            VALUES (now(), :usuario, 'modificar', 'alergias_medicamentos', :referencia)
+        '''), {'usuario': usuario_id, 'referencia': str(paciente_id)})
+        return True
 
     async def listar_historial(self, paciente_id: int, pagina: int, limite: int):
         params = {'id': paciente_id, 'limite': limite, 'offset': (pagina - 1) * limite}
