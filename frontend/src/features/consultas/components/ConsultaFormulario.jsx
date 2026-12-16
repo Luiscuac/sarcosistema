@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useBlocker, useNavigate } from 'react-router-dom'
 import { crearConsulta } from '../api/consultasApi.js'
@@ -22,6 +22,7 @@ import { calcularEdad } from '../../../shared/utils/edad.js'
 import Boton from '../../../shared/ui/Boton.jsx'
 import { mensajeError } from '../../../shared/utils/mensajeError.js'
 import NavegacionPagina from '../../../shared/ui/NavegacionPagina.jsx'
+import { claveBorradorConsulta, guardarBorradorConsulta, leerBorradorConsulta } from '../utils/borradorConsulta.js'
 
 // Signos vitales: la presión se escribe en un campo ("120/80") en lugar de dos.
 const CAMPOS_VITALES = ['peso_kg', 'talla_cm', 'temperatura_c', 'frecuencia_cardiaca', 'frecuencia_respiratoria', 'presion', 'saturacion_oxigeno']
@@ -32,7 +33,7 @@ const etiquetas = Object.fromEntries(grupos.flatMap((grupo) => grupo.campos.map(
 const tieneValor = (valor) => String(valor ?? '').trim() !== ''
 
 export default function ConsultaFormulario({ id, usuario }) {
-  return <FormularioPaciente key={id} id={id} usuario={usuario} />
+  return <FormularioPaciente key={`${usuario.id}:${id}`} id={id} usuario={usuario} />
 }
 
 /** Insignia de origen del dato: lo propuso la IA o lo trajo enfermería; siempre editable. */
@@ -47,14 +48,17 @@ function FormularioPaciente({ id, usuario }) {
   const navegar = useNavigate()
   const cache = useQueryClient()
   const { notificar } = useNotificacion()
-  const [form, setForm] = useState(formularioInicial)
-  const [seccionActiva, setSeccionActiva] = useState(0)
+  const claveBorrador = claveBorradorConsulta(usuario.id, id)
+  const [restaurado] = useState(() => leerBorradorConsulta(window.sessionStorage, claveBorrador))
+  const [form, setForm] = useState(() => restaurado?.form ?? formularioInicial())
+  const [seccionActiva, setSeccionActiva] = useState(restaurado?.seccion ?? 0)
   const formRef = useRef(form)
   const versionesCampos = useRef({})
-  const [origen, setOrigen] = useState({}) // campo -> 'ia' | 'enfermeria'
+  const [origen, setOrigen] = useState(restaurado?.origen ?? {}) // campo -> 'ia' | 'enfermeria'
   const [estadoIA, setEstadoIA] = useState({ bloqueado: false, hayDatos: false })
-  const [revisionesIA, setRevisionesIA] = useState([])
-  const [sucio, setSucio] = useState(false)
+  const [revisionesIA, setRevisionesIA] = useState(restaurado?.revisionesIA ?? [])
+  const [sucio, setSucio] = useState(Boolean(restaurado))
+  const [falloBorrador, setFalloBorrador] = useState(false)
   const [error, setError] = useState('')
   const [intentoGuardar, setIntentoGuardar] = useState(false)
   const [estadoTransporte, setEstadoTransporte] = useState('')
@@ -63,17 +67,19 @@ function FormularioPaciente({ id, usuario }) {
   const [confirmarFinal, setConfirmarFinal] = useState(false)
   const [cierrePendiente, setCierrePendiente] = useState(null) // botón "Cerrar sesión" interceptado
   const transporteEnCurso = useRef(false)
-  const clave = useRef(crypto.randomUUID())
+  const [claveEnvio] = useState(() => restaurado?.claveEnvio ?? crypto.randomUUID())
   const guardado = useRef(false)
   const envio = useRef(false)
-  const autoTransferido = useRef(false)
-  const blocker = useBlocker(() => sucio && !guardado.current)
+  const autoTransferido = useRef(Boolean(restaurado))
+  const cambiosSinRespaldo = falloBorrador || estadoIA.hayDatos
+  const blocker = useBlocker(() => Boolean(sessionStorage.getItem('token')) && cambiosSinRespaldo && !guardado.current)
   const admisiones = useQuery({
     queryKey: ['enfermeria', 'publicados', id],
     queryFn: () => obtenerRegistrosPublicados(id),
   })
   const mutation = useMutation({ mutationFn: crearConsulta, onSuccess: async (detalle) => {
     guardado.current = true
+    window.sessionStorage.removeItem(claveBorrador)
     await cache.invalidateQueries({ queryKey: ['consultas', 'historial', id] })
     notificar('Consulta finalizada y guardada.', 'exito')
     navegar(`/consultas/${detalle.id}`, { replace: true, state: { guardada: true } })
@@ -82,6 +88,14 @@ function FormularioPaciente({ id, usuario }) {
     setConfirmarFinal(false)
     setError(mensajeError(err, 'No se pudo guardar la consulta. Revisa los datos e inténtalo de nuevo.'))
   } })
+
+  // Persiste el estado confirmado de React antes de que otro evento pueda cerrar la sesión.
+  useLayoutEffect(() => {
+    if (!sucio || guardado.current) return
+    setFalloBorrador(!guardarBorradorConsulta(window.sessionStorage, claveBorrador, {
+      form, seccion: seccionActiva, origen, revisionesIA, claveEnvio,
+    }))
+  }, [claveBorrador, claveEnvio, form, origen, revisionesIA, seccionActiva, sucio])
 
   const reemplazarForm = useCallback((nuevo) => {
     formRef.current = nuevo
@@ -130,29 +144,27 @@ function FormularioPaciente({ id, usuario }) {
       ...(revision.campos_aceptados.length ? [revision] : [])])
   }, [])
 
-  useEffect(() => { if (estadoIA.hayDatos) setSucio(true) }, [estadoIA.hayDatos])
-
   useEffect(() => {
     const advertir = (evento) => {
-      if (!sucio || guardado.current) return
+      if (!cambiosSinRespaldo || guardado.current) return
       evento.preventDefault()
       evento.returnValue = ''
     }
     window.addEventListener('beforeunload', advertir)
     return () => window.removeEventListener('beforeunload', advertir)
-  }, [sucio])
+  }, [cambiosSinRespaldo])
 
   // "Cerrar sesión" está en el menú lateral: se intercepta el clic para preguntar con un diálogo propio.
   useEffect(() => {
     function interceptarCierre(evento) {
       const boton = evento.target.closest?.('.med-signout')
-      if (!boton || !sucio || guardado.current) return
+      if (!boton || !cambiosSinRespaldo || guardado.current) return
       evento.preventDefault(); evento.stopPropagation()
       setCierrePendiente(boton)
     }
     document.addEventListener('click', interceptarCierre, true)
     return () => document.removeEventListener('click', interceptarCierre, true)
-  }, [sucio])
+  }, [cambiosSinRespaldo])
 
   function cambiar(campo, valor) {
     const afectados = campo === 'presion' ? ['presion_sistolica', 'presion_diastolica'] : [campo]
@@ -225,7 +237,7 @@ function FormularioPaciente({ id, usuario }) {
   function finalizar() {
     if (envio.current) return
     envio.current = true
-    const payload = formularioAPayload(form, id, clave.current)
+    const payload = formularioAPayload(form, id, claveEnvio)
     if (revisionesIA.length) payload.revision_ia = revisionesIA
     mutation.mutate(payload)
   }
@@ -260,6 +272,8 @@ function FormularioPaciente({ id, usuario }) {
     <NavegacionPagina volverA={`/consultas/pacientes/${id}`} textoVolver="Volver a la ficha"
       migas={[{ texto: 'Pacientes', ruta: '/consultas' }, { texto: paciente.data.nombre_completo, ruta: `/consultas/pacientes/${id}` }, { texto: 'Nueva consulta' }]} />
     <div className="med-heading"><div><p className="med-eyebrow">CONSULTA EXTERNA · SOAP</p><h1>Nueva consulta</h1></div></div>
+    {falloBorrador ? <p role="alert" className="med-error">El navegador no pudo guardar el borrador. Mantén la consulta abierta hasta finalizarla.</p>
+      : sucio && <p role="status" className="med-hint">{restaurado ? 'Borrador recuperado. ' : ''}Borrador guardado en esta pestaña.</p>}
     <IdentidadPaciente paciente={paciente.data} />
     <AdmisionEnfermeria consulta={admisiones} transferencia={transferencia} onUsar={() => usarEnfermeria(admisiones.data[0], true)} />
     <details className="med-assistant-wrap" open>
@@ -315,11 +329,11 @@ function FormularioPaciente({ id, usuario }) {
     </ConfirmarAccion>}
 
     {(blocker.state === 'blocked' || cierrePendiente) && <ConfirmarAccion titulo="La consulta no está guardada" peligro
-      textoConfirmar={cierrePendiente ? 'Descartar y cerrar sesión' : 'Descartar y salir'} textoCancelar="Seguir editando"
+      textoConfirmar={cierrePendiente ? 'Cerrar sesión' : 'Salir'} textoCancelar="Seguir editando"
       onCancelar={() => { if (blocker.state === 'blocked') blocker.reset(); setCierrePendiente(null) }}
       onConfirmar={() => { if (cierrePendiente) confirmarCierre(); else blocker.proceed() }}>
-      <p>Si sales ahora se perderá lo que escribiste en esta consulta{estadoIA.hayDatos ? ' y la transcripción del dictado' : ''}.</p>
-      <p>Para conservarla, vuelve y usa <strong>Finalizar y guardar consulta</strong>.</p>
+      {falloBorrador && <p>El navegador no guardó los cambios más recientes del formulario.</p>}
+      {estadoIA.hayDatos && <p>El audio, la transcripción y las propuestas pendientes se descartan al salir.</p>}
     </ConfirmarAccion>}
   </>
 }

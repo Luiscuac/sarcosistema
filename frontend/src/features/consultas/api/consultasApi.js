@@ -3,6 +3,8 @@ import api from '../../../shared/api/httpClient.js'
 export const buscarPacientes = async (buscar, pagina = 1) =>
   (await api.get('/consultas/pacientes', { params: { buscar, pagina } })).data
 export const obtenerPaciente = async (id) => (await api.get(`/consultas/pacientes/${id}`)).data
+export const actualizarAlergias = async (id, medicamentos) =>
+  (await api.put(`/consultas/pacientes/${id}/alergias-medicamentos`, { medicamentos })).data
 export const obtenerHistorial = async (id, pagina = 1) =>
   (await api.get(`/consultas/pacientes/${id}/historial`, { params: { pagina } })).data
 export const obtenerConsulta = async (id) => (await api.get(`/consultas/${id}`)).data

@@ -8,6 +8,7 @@ from app.accesos.presentation.dependencies.role_required import requiere_rol
 from app.config.database import get_db
 from app.config.settings import settings
 from app.consultas.application.ports.extractor_clinico import ErrorExtractor
+from app.consultas.domain.alergias import alergias_en_receta
 from app.consultas.infrastructure.ia.ollama import OllamaExtractor
 from app.enfermeria.application.use_cases.extraer_datos_admision import ExtraerDatosAdmision
 from app.enfermeria.application.use_cases.registrar_admision import RegistrarAdmision
@@ -177,9 +178,15 @@ async def recetas_recibidas_enfermeria(paciente_id: int, db: AsyncSession = Depe
 async def crear_receta_medica(paciente_id: int, datos: RecetaRequest,
                               usuario: Usuario = Depends(usuario_actual),
                               db: AsyncSession = Depends(get_db)):
-    existe = (await db.execute(text("SELECT 1 FROM public.paciente WHERE id=:id AND estado='activo'"), {'id': paciente_id})).scalar_one_or_none()
-    if not existe:
+    paciente = (await db.execute(text('''
+        SELECT alergias_medicamentos FROM public.paciente WHERE id=:id AND estado='activo' FOR SHARE
+    '''), {'id': paciente_id})).mappings().one_or_none()
+    if paciente is None:
         raise HTTPException(404, 'Paciente no encontrado.')
+    coincidencias = alergias_en_receta(paciente['alergias_medicamentos'],
+                                      (m.nombre_generico for m in datos.medicamentos))
+    if coincidencias:
+        raise HTTPException(409, {'codigo': 'alergia_medicamento', 'medicamentos': coincidencias})
     # Mantener `fecha` como datetime.date: asyncpg no acepta texto para una columna date.
     valores = datos.model_dump()
     for campo in ('prestaciones', 'medicamentos'):

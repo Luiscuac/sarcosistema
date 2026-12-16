@@ -69,7 +69,7 @@ def _crear_extractor_ecografia():
 
 
 def get_extractor_ecografia(usuario: Usuario = Depends(usuario_actual)):
-    _validar_rol(usuario, 'ecografia')
+    _validar_rol(usuario)
     return _crear_extractor_ecografia()
 
 
@@ -123,7 +123,7 @@ async def extraer_hallazgos_ecografia(
     repositorio: RepositorioImagenSql = Depends(get_repositorio),
     extractor=Depends(get_extractor_ecografia),
 ):
-    _validar_rol(usuario, 'ecografia')
+    _validar_rol(usuario)
     try:
         return await ExtraerHallazgosEcografia(repositorio, extractor).ejecutar(
             estudio_id, datos.transcripcion

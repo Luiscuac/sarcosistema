@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Navigate } from 'react-router-dom'
+import { Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from './AuthContext.jsx'
 import { obtenerUsuarioActual } from '../api/accesosApi.js'
 import Boton from '../../../shared/ui/Boton.jsx'
@@ -10,7 +10,8 @@ export default function ProtectedRoute({
   children,
   rolesPermitidos = SIN_ROLES_RESTRINGIDOS,
 }) {
-  const { token, logout } = useAuth()
+  const { token, logout, finSesion } = useAuth()
+  const { pathname, search, hash } = useLocation()
   const [estado, setEstado] = useState('comprobando')
   const [usuario, setUsuario] = useState(null)
 
@@ -36,7 +37,9 @@ export default function ProtectedRoute({
     return () => { activo = false }
   }, [token, logout, rolesPermitidos])
 
-  if (!token || estado === 'sin-sesion') return <Navigate to="/login" replace />
+  if (!token || estado === 'sin-sesion') return <Navigate to="/login" replace state={finSesion && {
+    reingreso: { ...finSesion, ubicacion: { pathname, search, hash } },
+  }} />
   if (estado === 'comprobando') return <main className="session-status">Comprobando sesión…</main>
   if (estado === 'sin-permiso') return (
     <main className="session-status">

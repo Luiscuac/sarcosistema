@@ -10,7 +10,7 @@ from app.consultas.application.use_cases.consultar_historial import ConsultarHis
 from app.consultas.application.use_cases.consultar_pacientes import ConsultarPacientes
 from app.consultas.application.use_cases.registrar_consulta import RegistrarConsulta
 from app.consultas.infrastructure.persistence.repository import SqlAlchemyConsultaRepository
-from app.consultas.presentation.schemas import ConsultaNueva
+from app.consultas.presentation.schemas import AlergiasMedicamentos, ConsultaNueva
 from app.consultas.presentation.schemas import ExtraerDatosRequest
 from app.consultas.application.use_cases.extraer_datos_clinicos import ExtraerDatosClinicos
 from app.consultas.application.ports.extractor_clinico import ErrorExtractor
@@ -79,6 +79,16 @@ async def obtener_paciente(paciente_id: int, repo: SqlAlchemyConsultaRepository 
     if paciente is None:
         raise HTTPException(404, 'Paciente no encontrado.')
     return paciente
+
+
+@router.put('/pacientes/{paciente_id}/alergias-medicamentos')
+async def actualizar_alergias(
+    paciente_id: int, datos: AlergiasMedicamentos,
+    usuario: Usuario = Depends(usuario_actual), repo: SqlAlchemyConsultaRepository = Depends(get_repository),
+):
+    if not await repo.actualizar_alergias(paciente_id, usuario.id, datos.medicamentos):
+        raise HTTPException(404, 'Paciente no encontrado.')
+    return datos
 
 
 @router.get('/pacientes/{paciente_id}/historial')

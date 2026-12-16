@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { Buffer } from 'node:buffer'
 import { QueryClient } from '@tanstack/react-query'
-import { actualizarSesion } from './sesion.js'
+import { actualizarSesion, datosDelToken, destinoDeReingreso, estadoSesion, INACTIVIDAD_MS, AVISO_MS } from './sesion.js'
 
 function almacenamiento() {
   const items = new Map([['token', 'sesion-ficticia-anterior']])
@@ -29,4 +30,26 @@ test('una petición anterior que termina tarde no repuebla caché tras salir', a
   terminar({ sintomas: 'Dato ficticio de otra sesión' })
   await pendiente
   assert.equal(queryClient.getQueryData(['consultas', 'previa']), undefined)
+})
+
+test('advierte durante el último minuto, reinicia con actividad y vence al agotarse el tiempo', () => {
+  const inicio = 1000
+  const aviso = inicio + INACTIVIDAD_MS - AVISO_MS
+  assert.equal(estadoSesion(aviso - 1, inicio, Infinity).segundos, null)
+  assert.equal(estadoSesion(aviso, inicio, Infinity).segundos, 60)
+  assert.equal(estadoSesion(aviso + 1000, inicio, Infinity).segundos, 59)
+  assert.equal(estadoSesion(aviso, aviso, Infinity).segundos, null)
+  assert.equal(estadoSesion(inicio + INACTIVIDAD_MS, inicio, Infinity).motivo, 'inactividad')
+})
+
+test('respeta el vencimiento firmado y solo permite retomar la ruta interna de la misma cuenta', () => {
+  const expiracion = 3600
+  const token = `jwt.${Buffer.from(JSON.stringify({ sub: '7', exp: expiracion })).toString('base64url')}.firma`
+  const { usuario, vence } = datosDelToken(token)
+  assert.equal(usuario, '7')
+  assert.equal(estadoSesion(vence, vence - 1, vence).motivo, 'vencida')
+  const ubicacion = { pathname: '/consultas/pacientes/10/nueva', search: '', hash: '' }
+  assert.deepEqual(destinoDeReingreso({ usuario, ubicacion }, 7), ubicacion)
+  assert.equal(destinoDeReingreso({ usuario, ubicacion }, 8), null)
+  assert.equal(destinoDeReingreso({ usuario, ubicacion: { pathname: '//externo' } }, 7), null)
 })

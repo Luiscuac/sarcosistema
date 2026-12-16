@@ -23,6 +23,7 @@ export default [
         FormData: 'readonly',
         navigator: 'readonly',
         MediaRecorder: 'readonly',
+        AbortController: 'readonly',
         Blob: 'readonly',
         setTimeout: 'readonly',
         clearTimeout: 'readonly',

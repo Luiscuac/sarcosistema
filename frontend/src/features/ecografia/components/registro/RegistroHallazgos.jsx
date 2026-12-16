@@ -35,7 +35,7 @@ export default function RegistroHallazgos({ estudio }) {
   }, [cambio])
 
   // Salir por la navegación del sistema con cambios sin guardar pide confirmación.
-  const bloqueo = useBlocker(cambio)
+  const bloqueo = useBlocker(() => Boolean(sessionStorage.getItem('token')) && cambio)
   useEffect(() => {
     if (bloqueo.state !== 'blocked') return
     if (window.confirm('Hay cambios sin guardar. ¿Salir del registro?')) bloqueo.proceed()
