@@ -32,10 +32,19 @@ export default function AlergiasMedicamentos({ paciente }) {
   }
   const nombresValidos = texto.trim() && texto.split('\n').filter(linea => linea.trim()).length <= 50
     && texto.split('\n').every(nombre => nombre.trim().length <= 300)
-  return <section className="med-panel med-form" aria-label="Alergias a medicamentos">
-    <h3>Alergias a medicamentos</h3>
-    {alergias?.length ? <p className="med-error">{alergias.join(' · ')}</p>
-      : <p className="med-hint">{alergias == null ? 'Sin información registrada.' : 'Sin alergias a medicamentos conocidas.'}</p>}
+  return <section className="med-relevant-card med-relevant-allergy" aria-label="Alergias a medicamentos">
+    <div className="med-relevant-card-heading">
+      <div className="med-relevant-card-icon" aria-hidden="true">A</div>
+      <div>
+        <h3>Alergias a medicamentos</h3>
+        <p>Información crítica para nuevas recetas</p>
+      </div>
+      {alergias?.length
+        ? <span className="med-relevant-status med-relevant-status--alert">{alergias.length} registrada{alergias.length === 1 ? '' : 's'}</span>
+        : <span className="med-relevant-status">{alergias == null ? 'Sin información' : 'Sin alergias conocidas'}</span>}
+    </div>
+    {alergias?.length ? <p className="med-relevant-allergy-list">{alergias.join(' · ')}</p>
+      : <p className="med-relevant-empty">{alergias == null ? 'Todavía no se registró esta información.' : 'No existen alergias a medicamentos conocidas.'}</p>}
     {estado === null ? <Boton type="button" variante="secundario" onClick={editar}>Actualizar alergias</Boton>
       : <form onSubmit={enviar}>
         <div className="med-fields med-fields--single">

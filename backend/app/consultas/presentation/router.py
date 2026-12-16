@@ -28,6 +28,7 @@ from app.consultas.presentation.schemas import (
     AnalisisHistorialRequest,
     AlergiasMedicamentos,
     ConsultaNueva,
+    DatosRelevantesPaciente,
     ExtraerDatosRequest,
     MensajeAnalisis,
 )
@@ -179,6 +180,21 @@ async def actualizar_alergias(
     usuario: Usuario = Depends(usuario_actual), repo: SqlAlchemyConsultaRepository = Depends(get_repository),
 ):
     if not await repo.actualizar_alergias(paciente_id, usuario.id, datos.medicamentos):
+        raise HTTPException(404, 'Paciente no encontrado.')
+    return datos
+
+
+@router.put(
+    '/pacientes/{paciente_id}/datos-relevantes',
+    dependencies=[Depends(requiere_rol('medico'))],
+)
+async def actualizar_datos_relevantes(
+    paciente_id: int,
+    datos: DatosRelevantesPaciente,
+    usuario: Usuario = Depends(usuario_actual),
+    repo: SqlAlchemyConsultaRepository = Depends(get_repository),
+):
+    if not await repo.actualizar_datos_relevantes(paciente_id, usuario.id, datos.model_dump()):
         raise HTTPException(404, 'Paciente no encontrado.')
     return datos
 

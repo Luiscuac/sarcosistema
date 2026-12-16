@@ -225,6 +225,35 @@
 .med-patient-tabs button:hover:not(.active) { background: rgb(255 255 255 / 55%); color: var(--brand); }
 .med-patient-tabs button.active { border-color: #dce9e7; background: #fff; box-shadow: 0 2px 6px rgb(23 63 60 / 8%); color: var(--brand); font-weight: 650; }
 .med-patient-tabs button:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+.med-relevant-data { display: grid; gap: 16px; margin-top: 18px; }
+.med-relevant-heading { display: flex; align-items: center; justify-content: space-between; gap: 20px; min-height: 112px; padding: 22px 24px; border: 1px solid #dbe8e6; border-radius: 12px; background: linear-gradient(135deg, #f7fbfa 0%, #edf5f3 100%); }
+.med-relevant-heading h2 { margin: 2px 0 7px; color: var(--ink); font-size: 20px; }
+.med-relevant-heading p:not(.med-eyebrow) { max-width: 720px; margin: 0; color: var(--muted); font-size: 12px; line-height: 1.55; }
+.med-relevant-heading-mark { display: grid; flex: 0 0 52px; place-items: center; width: 52px; height: 52px; border: 1px solid #bcd7d2; border-radius: 50%; background: #fff; color: var(--brand); font-size: 28px; font-weight: 300; }
+.med-relevant-card { border: 1px solid var(--line); border-radius: 10px; background: #fff; box-shadow: 0 1px 2px rgb(23 63 60 / 3%); }
+.med-relevant-card-heading { display: flex; align-items: center; gap: 12px; }
+.med-relevant-card-icon { display: grid; flex: 0 0 38px; place-items: center; width: 38px; height: 38px; border-radius: 9px; background: #edf6f4; color: var(--brand); font-size: 13px; font-weight: 800; }
+.med-relevant-card-heading h3 { margin: 0; color: var(--ink); font-size: 14px; }
+.med-relevant-card-heading p { margin: 3px 0 0; color: var(--muted); font-size: 11px; }
+.med-relevant-status { margin-left: auto; padding: 5px 9px; border-radius: 999px; background: #eef2f2; color: #647078; font-size: 10px; font-weight: 700; white-space: nowrap; }
+.med-relevant-status--alert { background: #fff1f0; color: var(--danger-text); }
+.med-relevant-allergy { padding: 18px 20px; }
+.med-relevant-allergy-list { margin: 14px 0 0; padding: 12px 14px; border-left: 3px solid var(--danger-text); border-radius: 6px; background: #fff6f5; color: var(--danger-text); font-size: 12px; font-weight: 600; line-height: 1.6; }
+.med-relevant-empty { margin: 12px 0 0; padding: 10px 12px; border-radius: 6px; background: #f7f9f9; color: var(--muted); font-size: 12px; }
+.med-relevant-allergy > form { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
+.med-relevant-form { padding: 0; }
+.med-relevant-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.med-relevant-grid .med-relevant-card { padding: 16px; }
+.med-relevant-grid label { display: grid; gap: 7px; color: var(--label); }
+.med-relevant-card-title { color: var(--ink); font-size: 13px; font-weight: 700; }
+.med-relevant-card-description { min-height: 34px; color: var(--muted); font-size: 11px; font-weight: 400; line-height: 1.45; }
+.med-relevant-grid textarea { width: 100%; min-height: 112px; padding: 11px 12px; border: 1px solid var(--line); border-radius: 7px; resize: vertical; color: var(--ink); background: #fbfcfc; font: inherit; font-size: 12px; line-height: 1.55; transition: border-color .15s, box-shadow .15s, background .15s; }
+.med-relevant-grid textarea::placeholder { color: #98a2a7; }
+.med-relevant-grid textarea:focus-visible { border-color: var(--brand); background: #fff; box-shadow: 0 0 0 3px rgb(23 105 79 / 8%); outline: none; }
+.med-relevant-card-hint { justify-self: end; color: var(--muted); font-size: 10px; font-weight: 400; }
+.med-relevant-wide { grid-column: 1 / -1; }
+.med-relevant-saved { margin: 12px 0 0; color: var(--brand); font-size: 12px; }
+.med-relevant-form > form > .med-form-actions { margin-top: 16px; padding: 16px 0 0; border-top: 1px solid var(--line); }
 /* Solicitud de ecografía: botón a la derecha; abierta, ocupa todo el ancho. */
 .med-secondary-button { display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--brand); font: inherit; font-size: 12px; font-weight: 600; white-space: nowrap; cursor: pointer; }
 .med-secondary-button:hover:not(:disabled) { border-color: var(--brand); background: #f4faf9; }
@@ -250,7 +279,19 @@
 .med-eco-priority input { accent-color: currentColor; }
 .med-eco-actions { display: flex; justify-content: flex-end; gap: 10px; padding: 16px 22px 20px; border-top: 1px solid var(--line); margin-top: 14px; }
 @media(max-width:900px) { .med-page { grid-template-columns: 190px minmax(0,1fr); } .med-content { padding: 28px 24px; } .med-table { min-width: 780px; } }
-@media(max-width:700px) { .med-page { grid-template-columns: 1fr; } .med-sidebar { position: static; height: auto; } .med-sidebar-heading { height: 58px; } .med-sidebar nav { display: flex; padding: 8px; } .med-signout { min-height: 40px; } .med-topbar { min-height: 58px; padding: 10px 20px; } .med-content { padding: 26px 20px; } .med-heading { flex-wrap: wrap; } .med-patient dl, .med-fields, .med-detail dl, .med-nursing-record dl { grid-template-columns: 1fr; } .med-form-sections { grid-template-columns:repeat(2,minmax(0,1fr)); } .med-capture { grid-template-columns: 1fr; } .med-microphone-picker { grid-template-columns: 1fr; } .med-microphone-picker label { grid-column: auto; } }
+@media(max-width:700px) { .med-page { grid-template-columns: 1fr; } .med-sidebar { position: static; height: auto; } .med-sidebar-heading { height: 58px; } .med-sidebar nav { display: flex; padding: 8px; } .med-signout { min-height: 40px; } .med-topbar { min-height: 58px; padding: 10px 20px; } .med-content { padding: 26px 20px; } .med-heading { flex-wrap: wrap; } .med-patient dl, .med-fields, .med-detail dl, .med-nursing-record dl, .med-relevant-grid { grid-template-columns: 1fr; } .med-form-sections { grid-template-columns:repeat(2,minmax(0,1fr)); } .med-capture { grid-template-columns: 1fr; } .med-microphone-picker { grid-template-columns: 1fr; } .med-microphone-picker label { grid-column: auto; } }
+
+@media (max-width: 700px) {
+  .med-relevant-heading { min-height: 0; padding: 18px; }
+  .med-relevant-heading-mark { display: none; }
+  .med-relevant-card-heading { align-items: flex-start; }
+  .med-relevant-status { align-self: flex-start; }
+  .med-relevant-grid { gap: 12px; }
+  .med-relevant-grid .med-relevant-card { padding: 14px; }
+  .med-relevant-card-description { min-height: 0; }
+  .med-relevant-form > form > .med-form-actions { flex-direction: column-reverse; }
+  .med-relevant-form > form > .med-form-actions button { width: 100%; }
+}
 
 /* Propuestas de la IA con avisos para revisar */
 .med-assistant .enf-ai-proposal.med-suggestion--revisar { border-left-color: #b7791f; }

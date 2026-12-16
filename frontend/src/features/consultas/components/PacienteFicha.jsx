@@ -10,6 +10,7 @@ import ExamenesComplementarios from './ExamenesComplementarios.jsx'
 import EstudiosEdadOsea from './EstudiosEdadOsea.jsx'
 import RegistrosPublicados from '../../enfermeria/components/RegistrosPublicados.jsx'
 import RecetaMedica from './RecetaMedica.jsx'
+import DatosRelevantesPaciente from './DatosRelevantesPaciente.jsx'
 import { nombreSexo } from '../../../shared/utils/personas.js'
 import { formatearFechaHora } from '../../../shared/utils/formatearFecha.js'
 import NavegacionPagina from '../../../shared/ui/NavegacionPagina.jsx'
@@ -88,7 +89,7 @@ function HistorialConsultas({ historial, pagina, pacienteId }) {
 export default function PacienteFicha({ id, usuario }) {
   const [parametros] = useSearchParams()
   const [seccion, setSeccion] = useState(
-    ['enfermeria', 'receta', 'laboratorio', 'imagenes', 'rayos_x'].includes(parametros.get('seccion'))
+    ['relevantes', 'enfermeria', 'receta', 'laboratorio', 'imagenes', 'rayos_x'].includes(parametros.get('seccion'))
       ? parametros.get('seccion')
       : 'consultas',
   )
@@ -108,11 +109,12 @@ export default function PacienteFicha({ id, usuario }) {
     <IdentidadPaciente paciente={paciente.data} />
     <nav className="med-patient-tabs" role="tablist" aria-label="Secciones de la ficha del paciente">
       {[
-        ['consultas', 'Consultas'], ['enfermeria', 'Enfermería'], ['receta', 'Receta médica'],
+        ['consultas', 'Consultas'], ['relevantes', 'Datos relevantes'], ['enfermeria', 'Enfermería'], ['receta', 'Receta médica'],
         ['laboratorio', 'Laboratorio'], ['imagenes', 'Ecografías'], ['rayos_x', 'Rayos X'],
       ].map(([key, label]) => <button key={key} type="button" role="tab" aria-selected={seccion === key} className={seccion === key ? 'active' : ''} onClick={() => setSeccion(key)}>{label}</button>)}
     </nav>
     {seccion === 'consultas' && <HistorialConsultas historial={historial} pagina={pagina} pacienteId={id} />}
+    {seccion === 'relevantes' && <DatosRelevantesPaciente paciente={paciente.data} />}
     {seccion === 'enfermeria' && <RegistrosPublicados pacienteId={id} />}
     {seccion === 'receta' && <RecetaMedica paciente={paciente.data} />}
     {seccion === 'laboratorio' && <section className="med-panel"><div className="med-panel-header"><h2>Solicitudes de laboratorio</h2></div>

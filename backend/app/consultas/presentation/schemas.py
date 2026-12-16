@@ -19,6 +19,31 @@ class AlergiasMedicamentos(BaseModel):
         return list({normalizar_medicamento(nombre): nombre for nombre in nombres}.values())
 
 
+class DatosRelevantesPaciente(BaseModel):
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
+    enfermedades_cronicas: list[Annotated[str, Field(min_length=1, max_length=300)]] = Field(default_factory=list, max_length=100)
+    condiciones_cardiacas: list[Annotated[str, Field(min_length=1, max_length=300)]] = Field(default_factory=list, max_length=100)
+    cirugias: list[Annotated[str, Field(min_length=1, max_length=300)]] = Field(default_factory=list, max_length=100)
+    organos_faltantes: list[Annotated[str, Field(min_length=1, max_length=300)]] = Field(default_factory=list, max_length=100)
+    medicamentos_permanentes: list[Annotated[str, Field(min_length=1, max_length=300)]] = Field(default_factory=list, max_length=100)
+    otros: str | None = Field(default=None, max_length=5000)
+
+    @field_validator(
+        'enfermedades_cronicas', 'condiciones_cardiacas', 'cirugias',
+        'organos_faltantes', 'medicamentos_permanentes',
+    )
+    @classmethod
+    def sin_duplicados(cls, nombres):
+        vistos = set()
+        resultado = []
+        for nombre in nombres:
+            clave = normalizar_medicamento(nombre)
+            if clave and clave not in vistos:
+                vistos.add(clave)
+                resultado.append(nombre)
+        return resultado
+
+
 class MensajeAnalisis(BaseModel):
     model_config = ConfigDict(extra='forbid')
     role: str = Field(pattern='^(user|assistant)$')

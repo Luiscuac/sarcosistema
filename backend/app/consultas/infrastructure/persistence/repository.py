@@ -70,7 +70,8 @@ class SqlAlchemyConsultaRepository:
 
     async def obtener_paciente(self, id: int):
         fila = (await self.db.execute(text(f'''
-            SELECT {PACIENTE_CAMPOS}, p.alergias_medicamentos FROM public.paciente p
+            SELECT {PACIENTE_CAMPOS}, p.alergias_medicamentos,
+                p.datos_relevantes_medico FROM public.paciente p
             WHERE p.id = :id AND p.estado = 'activo'
         '''), {'id': id})).mappings().one_or_none()
         return dict(fila) if fila else None
@@ -85,6 +86,20 @@ class SqlAlchemyConsultaRepository:
         await self.db.execute(text('''
             INSERT INTO public.auditoria_accion (fecha_hora, usuario_id, accion, entidad_afectada, referencia_registro)
             VALUES (now(), :usuario, 'modificar', 'alergias_medicamentos', :referencia)
+        '''), {'usuario': usuario_id, 'referencia': str(paciente_id)})
+        return True
+
+    async def actualizar_datos_relevantes(self, paciente_id, usuario_id, datos):
+        paciente = (await self.db.execute(text('''
+            UPDATE public.paciente
+            SET datos_relevantes_medico = CAST(:datos AS jsonb), updated_at = now()
+            WHERE id = :id AND estado = 'activo' RETURNING id
+        '''), {'id': paciente_id, 'datos': json.dumps(datos, ensure_ascii=False)})).scalar_one_or_none()
+        if paciente is None:
+            return False
+        await self.db.execute(text('''
+            INSERT INTO public.auditoria_accion (fecha_hora, usuario_id, accion, entidad_afectada, referencia_registro)
+            VALUES (now(), :usuario, 'modificar', 'datos_relevantes_medico', :referencia)
         '''), {'usuario': usuario_id, 'referencia': str(paciente_id)})
         return True
 
