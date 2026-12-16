@@ -1,0 +1,6 @@
+# Instalar primero requirements-radiologia-cpu.txt para usar Torch en CPU.
+timm==1.0.27
+safetensors>=0.5,<1
+Pillow>=11,<14
+numpy>=1.26,<3
+opencv-python-headless==4.11.0.86

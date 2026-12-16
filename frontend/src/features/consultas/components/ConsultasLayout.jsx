@@ -5,7 +5,7 @@ export default function ConsultasLayout({ usuario, logout, children, area = 'con
   const rayosX = area === 'rayos-x'
   return <main className={`med-page${rayosX ? ' rx-page' : ''}`}>
     <aside className="med-sidebar">
-      <div className="med-sidebar-heading"><strong>SarcoSistema</strong><span>{rayosX ? 'RAYOS X · TÓRAX' : 'CONSULTA MÉDICA'}</span></div>
+      <div className="med-sidebar-heading"><strong>SarcoSistema</strong><span>{rayosX ? 'RAYOS X · APOYO MÉDICO' : 'CONSULTA MÉDICA'}</span></div>
       <nav aria-label="Módulo médico">
         {rayosX ? <>
           <span className="med-nav-active" aria-current="page">Rayos X</span>
