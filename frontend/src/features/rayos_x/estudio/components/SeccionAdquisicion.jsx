@@ -112,6 +112,9 @@ export default function SeccionAdquisicion({ estudioId, detalle }) {
       <ZonaCarga proyecciones={proyecciones} disabled={ocupado} onSubir={(archivos, proys, fin) => subir.mutate({ archivos, proyecciones: proys, fin })} />
     </>} />
     <div className="rxe-work-form">
+      {detalle.estudio.tipo_estudio_codigo === 'RX_EDAD_OSEA' && <p className="rxe-estado">{detalle.adquisicion?.estado === 'completada'
+        ? 'La placa está disponible para el médico en Rayos X → Edad ósea. Desde allí puede usar la IA y guardar su revisión.'
+        : 'Al completar la adquisición, el médico podrá consultar la placa y estimar la edad ósea desde su espacio de Rayos X.'}</p>}
       {editableRegistro && <ResumenAvance resumen={resumen} motivoBloqueo={motivo} />}
       <section className="lab-area-study"><header><h2>1. Imágenes *</h2><small>{(detalle.imagenes || []).length} en el estudio</small></header>
         {!hayImagenes && editableImagenes && <p className="lab-form-hint">Empieza subiendo las imágenes en el panel de la izquierda: así las ves mientras completas el registro.</p>}
@@ -132,7 +135,7 @@ export default function SeccionAdquisicion({ estudioId, detalle }) {
       </section>
       <InformesExternos estudioId={estudioId} informes={detalle.informes_externos || []} editable={Boolean(detalle.permisos.adjuntar_externo)} actualizar={actualizar} />
       {editableRegistro && <footer className="lab-area-result-actions rxe-pie">
-        <span className="lab-form-hint">Guarda el registro antes de salir. Al completar, el estudio pasa al informe.</span>
+        <span className="lab-form-hint">{detalle.estudio.tipo_estudio_codigo === 'RX_EDAD_OSEA' ? 'Al completar, la placa queda disponible para la revisión del médico.' : 'Guarda el registro antes de salir. Al completar, el estudio pasa al informe.'}</span>
         <Boton variante="secundario" type="submit" form="rx-registro" disabled={!registroActivo}>{guardar.isPending ? 'Guardando…' : 'Guardar registro'}</Boton>
         <Boton disabled={ocupado || resumen.faltan.length > 0} title={motivo ?? undefined} onClick={() => setConfirmar(true)}>Completar adquisición</Boton>
       </footer>}

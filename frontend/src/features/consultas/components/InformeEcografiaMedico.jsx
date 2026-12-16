@@ -47,6 +47,7 @@ export default function InformeEcografiaMedico() {
   const estudio = historial.data?.estudios_imagen?.find(e => e.estudio_id === Number(estudioId))
   const rayosX = ubicacion.pathname.includes('/rayos-x/') || /radiograf|rayos x/i.test(estudio?.tipo_estudio_nombre || '')
   const esTorax = rayosX && /t[oó]rax/i.test(estudio?.tipo_estudio_nombre || '')
+  const esEdadOsea = rayosX && /edad [oó]sea/i.test(estudio?.tipo_estudio_nombre || '')
   const seccionVolver = rayosX ? 'rayos_x' : 'imagenes'
 
   if (historial.isPending || paciente.isPending) return <section className="lab-report-page"><p role="status">Cargando informe de imágenes…</p></section>
@@ -61,7 +62,7 @@ export default function InformeEcografiaMedico() {
   const conclusion = secciones.find(sec => /CONCLUSI/i.test(sec.titulo || ''))
   const cuerpo = secciones.filter(sec => sec !== conclusion)
   return <section className="lab-report-page">
-    <div className="lab-report-controls"><Link className="lab-back-link" to={`/consultas/pacientes/${pacienteId}?seccion=${seccionVolver}`}>← Volver a {rayosX ? 'Rayos X' : 'ecografías'}</Link>{esTorax && <BotonEnlace variante="secundario" to={`/imagenes/rayos-x?estudio=${estudioId}`}>Abrir con asistente IA</BotonEnlace>}<Boton onClick={() => window.print()}>Imprimir o guardar PDF</Boton></div>
+    <div className="lab-report-controls"><Link className="lab-back-link" to={`/consultas/pacientes/${pacienteId}?seccion=${seccionVolver}`}>← Volver a {rayosX ? 'Rayos X' : 'ecografías'}</Link>{esTorax && <BotonEnlace variante="secundario" to={`/imagenes/rayos-x?estudio=${estudioId}`}>Abrir con asistente IA</BotonEnlace>}{esEdadOsea && <BotonEnlace variante="secundario" to={`/imagenes/rayos-x?tipo=edad-osea&estudio=${estudioId}`}>Abrir edad ósea con IA</BotonEnlace>}<Boton onClick={() => window.print()}>Imprimir o guardar PDF</Boton></div>
     <article className="lab-report-document eco-documento">
       <header className="eco-cabecera"><div><strong>CENTRO DE SALUD INTEGRAL SARCOBAMBA</strong><p>COCHABAMBA · CERCADO</p></div><strong>{rayosX ? 'SERVICIO DE RAYOS X' : 'SERVICIO DE ECOGRAFÍA'}</strong></header>
       <dl className="eco-identidad">

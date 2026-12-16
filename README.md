@@ -216,6 +216,13 @@ El servicio opcional de TorchXRayVision analiza archivos locales en CPU y devuel
 
 La integración conserva `/imagenes` para la bandeja de Ecografía del rol `imagenes` y agrega `/imagenes/rayos-x` para el médico solicitante: imagen autenticada, informe publicado de solo lectura, análisis controlado con RAG local y revisión explícita separada del diagnóstico. La API de asistencia está bajo `/imagenes/analisis`, separada de la clínica de Ecografía. Requiere habilitación optativa, modelos/corpus preparados y migraciones; no necesita un LLM ni carga Torch al arrancar los módulos manuales. Preparación, demostración ficticia, pruebas reales y límites de la verificación offline: [`docs/imagenes/integracion-local.md`](docs/imagenes/integracion-local.md).
 
+La estimación experimental de edad ósea está en **Rayos X → Edad ósea**, en el
+espacio del médico y en la ficha del paciente. Rayos X carga la placa PA de mano
+y muñeca izquierdas y completa la adquisición; el médico ejecuta la IA y guarda
+su revisión por separado del informe. Requiere la migración `20261215_0023`. Los pasos para
+preparar el modelo local, repetir la evaluación y presentar el recorrido están
+en la [guía de demostración](docs/imagenes/demo-edad-osea.md).
+
 ## Pruebas y comprobaciones
 
 Backend, desde `backend/`, sin necesidad de activar `.venv`:

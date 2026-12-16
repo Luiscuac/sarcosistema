@@ -1,0 +1,99 @@
+/* Pantalla médica de edad ósea. Estilos acotados para conservar el visor de tórax. */
+.eo-listado { font-size: 15px; line-height: 1.55; }
+.eo-listado .lab-table { font-size: 15px; }
+.eo-listado .lab-table th { font-size: 14px; }
+.eo-listado .lab-table :is(th, td) { padding: 18px; }
+.eo-listado-referencia { display: block; margin-top: 5px; font-size: 14px; color: #53676d; }
+.eo-listado .lab-secondary-button { min-height: 44px; font-size: 15px; white-space: nowrap; }
+.eo-detalle { --eo-marca: #176b66; --eo-texto: #183339; --eo-secundario: #53676d; --eo-linea: #dce6e7; font-size: 15px; line-height: 1.55; gap: 26px; }
+.eo-cabecera { display: grid; gap: 22px; }
+.eo-navegacion { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.eo-identidad { display: flex; align-items: start; justify-content: space-between; gap: 24px; }
+.eo-identidad > div { min-width: 0; }
+.eo-identidad h1 { margin: 0 0 8px; font-size: clamp(24px, 2.1vw, 32px); line-height: 1.2; letter-spacing: -.6px; color: var(--eo-texto); }
+.eo-identidad h2 { margin: 0; font-size: 17px; line-height: 1.5; font-weight: 500; color: var(--eo-secundario); overflow-wrap: anywhere; }
+.eo-detalle .eo-chip { display: inline-flex; align-items: center; flex: none; padding: 5px 11px; border: 1px solid #cbdcda; border-radius: 20px; background: #f2f7f6; color: #37615c; font-size: 14px; font-weight: 500; }
+.eo-detalle .rx-ia-cuerpo { grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); gap: 24px; }
+.eo-detalle .rx-ia-flujo { gap: 18px; }
+.eo-card { min-width: 0; padding: 24px; border: 1px solid var(--eo-linea); border-radius: 14px; background: white; }
+.eo-card h3 { margin: 0; font-size: 19px; font-weight: 600; color: var(--eo-texto); line-height: 1.4; }
+.eo-card-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+.eo-detalle .eo-contexto { margin: 0; font-size: 15px; color: var(--eo-secundario); }
+.eo-calcular, .eo-revision { display: grid; gap: 18px; }
+.eo-calcular > p { margin: 0; }
+.eo-detalle .rx-ia-check { align-items: flex-start; padding: 14px; border: 1px solid var(--eo-linea); border-radius: 9px; background: #f8fafb; font-size: 15px; font-weight: 400; line-height: 1.5; }
+.eo-detalle .rx-ia-check input { flex: 0 0 19px; width: 19px; height: 19px; margin: 2px 0 0; accent-color: var(--eo-marca); }
+.eo-detalle .primary-button, .eo-detalle .lab-secondary-button { min-height: 44px; padding: 10px 18px; border-radius: 8px; font-size: 15px; line-height: 1.4; font-weight: 600; }
+.eo-detalle .primary-button { background: var(--eo-marca); border-color: var(--eo-marca); color: white; }
+.eo-detalle .lab-secondary-button { color: var(--eo-marca); background: white; border: 1px solid #cbdadb; }
+.eo-detalle button:disabled { opacity: .55; cursor: not-allowed; }
+.eo-detalle :is(button, summary, input, select, textarea):focus-visible { outline: 3px solid #379a91; outline-offset: 3px; }
+.eo-detalle .eo-resultado { background: #eef7f5; border-color: #c6e0db; }
+.eo-edades { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; margin: 24px 0 20px; }
+.eo-edades dt { font-size: 15px; color: #3e625e; }
+.eo-edades dd { margin: 6px 0 0; line-height: 1.25; }
+.eo-edad-principal dd { color: #135c55; font-size: clamp(28px, 2.6vw, 38px); font-weight: 600; letter-spacing: -.6px; }
+.eo-edad-cronologica { border-top: 1px solid #c6e0db; padding-top: 16px; }
+.eo-edad-cronologica dd { font-size: 22px; color: var(--eo-texto); font-weight: 500; }
+.eo-detalle details > summary { display: flex; align-items: center; justify-content: space-between; gap: 14px; cursor: pointer; list-style: none; font-size: 15px; font-weight: 600; color: var(--eo-texto); min-height: 28px; }
+.eo-detalle details > summary::-webkit-details-marker { display: none; }
+.eo-detalle details > summary::after { content: '+'; flex: none; font-size: 22px; font-weight: 400; line-height: 1; }
+.eo-detalle details[open] > summary::after { content: '−'; }
+.eo-detalle .eo-detalles { margin-top: 20px; padding-top: 16px; border-top: 1px solid #c6e0db; }
+.eo-metadatos { display: grid; gap: 14px; margin: 18px 0 0; font-size: 14px; }
+.eo-metadatos dt { color: var(--eo-secundario); }
+.eo-metadatos dd { margin: 3px 0 0; color: var(--eo-texto); overflow-wrap: anywhere; }
+.eo-datos-estudio { flex: 0 1 280px; padding: 12px 16px; border: 1px solid var(--eo-linea); border-radius: 10px; background: white; }
+.eo-detalle .rx-ia-campo { gap: 8px; font-size: 15px; font-weight: 500; color: var(--eo-texto); }
+.eo-detalle .rx-ia-campo :is(input, select, textarea) { width: 100%; min-height: 46px; padding: 11px 13px; border: 1px solid #bbcdd0; border-radius: 8px; background: white; color: var(--eo-texto); font: inherit; font-size: 16px; font-weight: 400; box-sizing: border-box; }
+.eo-detalle .rx-ia-campo textarea { min-height: 100px; }
+.eo-acciones { display: flex; flex-wrap: wrap; gap: 10px; }
+.eo-acciones > button { flex: 1 1 auto; }
+.eo-aviso, .eo-guardada { margin: 0; padding: 14px 16px; border-radius: 9px; background: #f4f7f7; border-left: 3px solid #56827d; font-size: 15px; }
+.eo-detalle [role="alert"] { color: #8c352d; }
+.eo-detalle .eo-fecha { margin: 10px 0 0; color: var(--eo-secundario); font-size: 14px; }
+.eo-historial-revision { padding-top: 16px; }
+.eo-historial-revision p { margin: 8px 0 0; overflow-wrap: anywhere; }
+.eo-revision-guardada { border-left: 4px solid var(--eo-marca); }
+.eo-contador { display: inline-grid; place-items: center; min-width: 28px; height: 28px; border-radius: 7px; background: #eff4f4; margin-left: auto; font-size: 14px; font-weight: 500; }
+.eo-historial-lista { display: grid; margin-top: 16px; }
+.eo-historial-lista > details { padding: 14px 0; border-top: 1px solid var(--eo-linea); }
+.eo-historial-lista > details > summary { flex-wrap: wrap; }
+.eo-historial-lista .eo-fecha { margin: 0; font-weight: 400; }
+.eo-informe > p { margin: 16px 0 0; color: var(--eo-secundario); }
+.eo-detalle .rx-ia-visor { --rx-alto-visor: clamp(320px, calc(100dvh - 330px), 680px); padding: 20px; border-radius: 14px; top: 20px; gap: 12px; box-shadow: 0 8px 24px #1833390b; }
+.eo-visor-heading { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.eo-visor-heading h3 { margin: 0; font-size: 18px; font-weight: 500; color: #f0f7f8; }
+.eo-visor-heading > span { border: 1px solid #405256; padding: 3px 9px; border-radius: 6px; color: #d1e2e5; font-size: 14px; }
+.eo-archivo { margin: 0; color: #adc4c8; font-size: 14px; overflow-wrap: anywhere; }
+.eo-detalle .eo-selector { color: #d1e2e5; }
+.eo-detalle .rx-visor-btn { min-width: 42px; min-height: 42px; font-size: 14px; }
+.eo-detalle .rx-visor-zoom { font-size: 14px; color: #d1e2e5; }
+.eo-detalle .rx-visor-pop label { font-size: 14px; }
+.eo-detalle .rx-visor-ajustes > summary { color: #d1e2e5; font-size: 14px; justify-content: center; gap: 6px; }
+.eo-detalle .rx-visor-ajustes > summary::after { display: none; }
+.eo-detalle .rx-visor-pop { left: auto; right: 0; min-width: 200px; max-width: calc(100vw - 64px); }
+.eo-detalle .eo-ayuda-visor { padding-top: 10px; }
+.eo-detalle .eo-ayuda-visor > summary { font-size: 14px; color: #c2d6da; font-weight: 400; }
+.eo-ayuda-visor > p { margin: 10px 0 0; color: #c2d6da; font-size: 14px; }
+@media (max-width: 1100px) {
+  .eo-detalle .rx-ia-cuerpo { grid-template-columns: minmax(0, 1fr); }
+  .eo-detalle .rx-ia-visor { position: static; --rx-alto-visor: 450px; }
+  .eo-edades { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .eo-edad-cronologica { border-top: 0; border-left: 1px solid #c6e0db; padding: 0 0 0 22px; }
+}
+@media (max-width: 600px) {
+  .eo-detalle { gap: 20px; }
+  .eo-cabecera { gap: 18px; }
+  .eo-identidad { flex-direction: column; gap: 16px; }
+  .eo-datos-estudio { flex-basis: auto; align-self: stretch; }
+  .eo-navegacion { gap: 8px; flex-wrap: wrap; }
+  .eo-navegacion .lab-secondary-button { padding: 10px 12px; }
+  .eo-detalle .eo-chip { font-size: 14px; }
+  .eo-card { padding: 20px; }
+  .eo-edades { grid-template-columns: minmax(0, 1fr); }
+  .eo-edad-cronologica { border-left: 0; border-top: 1px solid #c6e0db; padding: 16px 0 0; }
+  .eo-detalle .rx-ia-visor { --rx-alto-visor: 360px; padding: 14px; }
+  .eo-detalle .rx-visor-barra { flex-wrap: wrap; }
+  .eo-acciones { flex-direction: column; }
+}

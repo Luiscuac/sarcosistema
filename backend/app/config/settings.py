@@ -24,6 +24,7 @@ class Settings(BaseSettings):
     ollama_model: str = 'qwen2.5:3b'
     clinical_extractor_timeout_seconds: int = 180
     radiology_ai_enabled: bool = False
+    radiology_bone_age_enabled: bool = False
     radiology_storage_dir: str = '.storage/radiologia'
     radiology_vision_min_free_mib: int = Field(default=4096,ge=2048)
     # Mapas de calor solo en pulmones si la segmentación local está preparada (scripts.preparar_segmentacion_pulmonar).
