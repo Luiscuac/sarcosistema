@@ -2,6 +2,8 @@ import { createContext, useCallback, useContext, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { actualizarSesion, CLAVE_ACTIVIDAD, datosDelToken } from './sesion.js'
 import useInactividad from './useInactividad.js'
+import Dialogo from '../../../shared/ui/Dialogo.jsx'
+import Boton from '../../../shared/ui/Boton.jsx'
 import './avisoSesion.css'
 
 const AuthContext = createContext(null)
@@ -25,16 +27,20 @@ export function AuthProvider({ children }) {
     setToken(null)
   }, [queryClient])
   const logout = useCallback(() => terminar(null), [terminar])
-  const segundos = useInactividad(token, terminar)
+  const { segundos, continuar } = useInactividad(token, terminar)
 
   return (
     <AuthContext.Provider value={{ token, login, logout, finSesion }}>
       {children}
-      {segundos !== null && <aside className="aviso-sesion" aria-label="Aviso de cierre de sesión">
-        <strong role="alert">Tu sesión está por cerrarse</strong>
-        <p>Interactúa con la página para continuar.</p>
-        <span aria-live="off">{segundos} s restantes</span>
-      </aside>}
+      {segundos !== null && <div className="aviso-sesion" data-aviso-sesion>
+        <Dialogo compacto titulo="Tu sesión está por cerrarse" onCerrar={continuar}>
+          <div className="aviso-sesion-contenido">
+            <p>Continúa tu sesión para seguir trabajando.</p>
+            <p className="aviso-sesion-tiempo" role="timer">{segundos} s restantes</p>
+          </div>
+          <div className="lab-dialog-footer"><Boton type="button" onClick={continuar}>Continuar sesión</Boton></div>
+        </Dialogo>
+      </div>}
     </AuthContext.Provider>
   )
 }

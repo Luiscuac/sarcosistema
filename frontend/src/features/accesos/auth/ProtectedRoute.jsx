@@ -37,7 +37,7 @@ export default function ProtectedRoute({
     return () => { activo = false }
   }, [token, logout, rolesPermitidos])
 
-  if (!token || estado === 'sin-sesion') return <Navigate to="/login" replace state={finSesion && {
+  if (!token || estado === 'sin-sesion') return <Navigate to={finSesion ? '/sesion-cerrada' : '/login'} replace state={finSesion && {
     reingreso: { ...finSesion, ubicacion: { pathname, search, hash } },
   }} />
   if (estado === 'comprobando') return <main className="session-status">Comprobando sesión…</main>

@@ -10,6 +10,24 @@
   width: min(100%, 420px);
 }
 
+.auth-session-closed {
+  padding: clamp(24px, 5vw, 36px);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface-card);
+  box-shadow: 0 12px 36px rgb(25 34 42 / 8%);
+  text-align: center;
+}
+
+.auth-session-closed h2 { margin: 0 0 10px; font-size: 24px; }
+.auth-session-closed p { margin: 0 0 8px; color: var(--muted); line-height: 1.5; }
+.auth-session-closed .primary-button {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 16px;
+  text-decoration: none;
+}
+
 @media (max-width: 480px) {
   .auth-page {
     padding: 28px 16px;

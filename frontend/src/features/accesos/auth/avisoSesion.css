@@ -1,15 +1,30 @@
-.aviso-sesion {
-  position: fixed;
+.aviso-sesion .lab-dialog-backdrop {
   z-index: 10000;
-  inset: 16px 16px auto auto;
-  width: min(320px, calc(100vw - 32px));
-  padding: 16px;
-  border: 1px solid #bf8428;
-  border-radius: 10px;
-  background: #fff5df;
-  color: #52330d;
-  box-shadow: 0 4px 20px #0002;
+  padding: 20px;
 }
 
-.aviso-sesion p { margin: 5px 0; }
-.aviso-sesion span { font-variant-numeric: tabular-nums; }
+.aviso-sesion .lab-dialog {
+  width: min(420px, 100%);
+  border-radius: 14px;
+  box-shadow: 0 20px 64px rgb(25 34 42 / 24%);
+}
+
+.aviso-sesion-contenido {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+  padding: 20px 26px;
+}
+
+.aviso-sesion-contenido p { margin: 0; }
+
+.aviso-sesion-tiempo {
+  padding: 6px 12px;
+  border: 1px solid var(--warning-line);
+  border-radius: var(--radius-pill);
+  background: var(--warning-soft);
+  color: var(--warning);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}

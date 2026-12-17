@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { renovarSesion } from '../api/accesosApi.js'
 import { CLAVE_ACTIVIDAD, INACTIVIDAD_MS, datosDelToken, estadoSesion } from './sesion.js'
 
@@ -6,6 +6,7 @@ const EVENTOS = ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart',
 
 export default function useInactividad(token, terminar) {
   const [segundos, setSegundos] = useState(null)
+  const continuar = useRef(null)
   useEffect(() => {
     if (!token) return undefined
     const storage = window.sessionStorage
@@ -65,18 +66,23 @@ export default function useInactividad(token, terminar) {
       }
     }
 
+    const registrarInteraccion = evento => {
+      if (!evento.target?.closest?.('[data-aviso-sesion]')) void registrarActividad()
+    }
+    continuar.current = registrarActividad
     comprobar()
     const intervalo = setInterval(() => { if (vigente) comprobar() }, 1000)
-    for (const evento of EVENTOS) window.addEventListener(evento, registrarActividad, { passive: true, capture: true })
+    for (const evento of EVENTOS) window.addEventListener(evento, registrarInteraccion, { passive: true, capture: true })
     window.addEventListener('focus', comprobar)
     document.addEventListener('visibilitychange', comprobar)
     return () => {
       vigente = false
+      continuar.current = null
       clearInterval(intervalo)
-      for (const evento of EVENTOS) window.removeEventListener(evento, registrarActividad, true)
+      for (const evento of EVENTOS) window.removeEventListener(evento, registrarInteraccion, true)
       window.removeEventListener('focus', comprobar)
       document.removeEventListener('visibilitychange', comprobar)
     }
   }, [token, terminar])
-  return token ? segundos : null
+  return { segundos: token ? segundos : null, continuar: () => continuar.current?.() }
 }

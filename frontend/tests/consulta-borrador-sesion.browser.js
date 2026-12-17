@@ -1,5 +1,5 @@
 // Prueba de navegador con reloj controlado y datos ficticios.
-async (page, base = 'http://127.0.0.1:55173') => {
+async (page, base = 'http://127.0.0.1:55173', capturar = async () => {}) => {
   const consulta = '/consultas/pacientes/10/nueva'
   let usuario = 7
   let alergias = null
@@ -54,7 +54,12 @@ async (page, base = 'http://127.0.0.1:55173') => {
   const motivo = page.getByLabel(/^Motivo de consulta/)
   if (await motivo.inputValue() !== 'Motivo ficticio para recuperar') throw new Error('El borrador no sobrevivió a la recarga')
 
-  const aviso = page.getByRole('alert').filter({ hasText: 'Tu sesión está por cerrarse' })
+  const aviso = page.getByRole('dialog', { name: 'Tu sesión está por cerrarse' })
+  await page.clock.fastForward(14 * 60 * 1000 + 1000)
+  await aviso.waitFor()
+  await capturar('aviso-sesion', aviso)
+  await aviso.getByRole('button', { name: 'Continuar sesión' }).press('Enter')
+  await aviso.waitFor({ state: 'hidden' })
   await page.clock.fastForward(14 * 60 * 1000 + 1000)
   await aviso.waitFor()
   await page.mouse.click(8, 8)
@@ -62,9 +67,12 @@ async (page, base = 'http://127.0.0.1:55173') => {
   await page.clock.fastForward(14 * 60 * 1000 + 1000)
   await aviso.waitFor()
   await page.clock.fastForward(61 * 1000)
-  await page.waitForURL(`${base}/login`)
+  await page.waitForURL(`${base}/sesion-cerrada`)
   if (await page.evaluate(() => sessionStorage.getItem('token'))) throw new Error('Quedó un token tras el cierre')
   await page.getByText('Tu sesión se cerró por inactividad.', { exact: false }).waitFor()
+  await capturar('sesion-cerrada', page.getByRole('region', { name: 'Sesión cerrada' }))
+  await page.getByRole('link', { name: 'Volver al login' }).click()
+  await page.waitForURL(`${base}/login`)
   await entrar()
   await page.waitForURL(`${base}${consulta}`)
   if (await motivo.inputValue() !== 'Motivo ficticio para recuperar') throw new Error('El borrador no se recuperó al reingresar')

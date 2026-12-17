@@ -1,5 +1,6 @@
 import { createBrowserRouter, createRoutesFromElements, Navigate, Route, RouterProvider, useParams } from 'react-router-dom'
 import LoginPage from '../features/accesos/pages/LoginPage.jsx'
+import SesionCerradaPage from '../features/accesos/pages/SesionCerradaPage.jsx'
 import InicioPage from '../features/inicio/pages/InicioPage.jsx'
 import LaboratorioPage from '../features/laboratorio/pages/LaboratorioPage.jsx'
 import SolicitudDetallePage from '../features/laboratorio/pages/SolicitudDetallePage.jsx'
@@ -37,6 +38,7 @@ const router = createBrowserRouter(createRoutesFromElements(
   <>
         <Route path="/" element={<Navigate to="/inicio" replace />} />
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/sesion-cerrada" element={<SesionCerradaPage />} />
         <Route path="/descarga/informe/:token" element={<DescargaInformePage />} />
         <Route path="/inicio" element={
           <ProtectedRoute>

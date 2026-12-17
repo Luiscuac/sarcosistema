@@ -45,10 +45,6 @@ export default function LoginPage() {
     <main className="auth-page">
       <div className="auth-shell">
         <LoginBrand />
-        {reingreso && <p role="status" className="session-status">
-          {reingreso.motivo === 'inactividad' ? 'Tu sesión se cerró por inactividad.' : 'Tu sesión venció.'}{' '}
-          Ingresa con la misma cuenta para volver a tu pantalla anterior.
-        </p>}
         <LoginForm
           error={error}
           enviando={enviando}
