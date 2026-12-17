@@ -47,7 +47,7 @@ class DatosRelevantesPaciente(BaseModel):
 class MensajeAnalisis(BaseModel):
     model_config = ConfigDict(extra='forbid')
     role: str = Field(pattern='^(user|assistant)$')
-    content: str = Field(min_length=1, max_length=2000)
+    content: str = Field(min_length=1, max_length=12000)
 
 
 class AnalisisHistorialRequest(BaseModel):

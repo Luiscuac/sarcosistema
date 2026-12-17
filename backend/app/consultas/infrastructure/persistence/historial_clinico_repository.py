@@ -28,7 +28,7 @@ def _limitar_mensajes(mensajes):
             continue
         normalizado = dict(mensaje)
         contenido = str(normalizado.get('content') or '')
-        normalizado['content'] = contenido[:2000]
+        normalizado['content'] = contenido[:12000]
         limitados.append(normalizado)
     return limitados
 
@@ -72,7 +72,7 @@ class SqlAlchemyHistorialClinicoRepository:
     async def guardar_intercambio(self, conversacion_id, paciente_id: int, usuario_id: int,
                                  pregunta: str, respuesta: dict) -> None:
         mensajes = [{'role': 'user', 'content': pregunta}, {
-            'role': 'assistant', 'content': str(respuesta['respuesta'])[:2000],
+            'role': 'assistant', 'content': str(respuesta['respuesta'])[:12000],
             'fuentes': respuesta.get('fuentes', []),
             'fuentesGuias': respuesta.get('fuentes_guias', []),
             'consultasAnalizadas': respuesta.get('fuentes_analizadas', 0),

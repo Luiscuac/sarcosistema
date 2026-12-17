@@ -1,4 +1,5 @@
 import pytest
+from pydantic import ValidationError
 
 from app.consultas.application.use_cases.analizar_historial import (
     AnalizarHistorial,
@@ -8,17 +9,25 @@ from app.consultas.application.use_cases.analizar_historial import (
     _cantidad_consultas_pedida,
 )
 from app.consultas.infrastructure.persistence.historial_clinico_repository import _limitar_mensajes
+from app.consultas.presentation.schemas import MensajeAnalisis
 
 
 def test_mensajes_historial_no_superan_limite_pydantic():
     mensajes = [{
         'role': 'assistant',
-        'content': 'x' * 2500,
+        'content': 'x' * 15000,
     }]
 
     limitados = _limitar_mensajes(mensajes)
 
-    assert len(limitados[0]['content']) == 2000
+    assert len(limitados[0]['content']) == 12000
+
+
+def test_esquema_admite_respuestas_largas_hasta_12000_caracteres():
+    mensaje = MensajeAnalisis(role='assistant', content='x' * 12000)
+    assert len(mensaje.content) == 12000
+    with pytest.raises(ValidationError):
+        MensajeAnalisis(role='assistant', content='x' * 12001)
 
 
 @pytest.mark.parametrize(
