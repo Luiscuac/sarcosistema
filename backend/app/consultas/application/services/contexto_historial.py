@@ -26,6 +26,10 @@ def preparar_candidatos(documentos, pregunta: str = '',
                         areas_prioritarias: list[str] | None = None,
                         terminos_busqueda: list[str] | None = None):
     """Limita el contexto, dando espacio primero a las áreas clínicas relevantes."""
+    documentos = sorted(
+        documentos,
+        key=lambda documento: 0 if documento.get('tipo') == 'dato_relevante' else 1,
+    )
     tipos_prioritarios = (
         areas_prioritarias
         if areas_prioritarias is not None
@@ -75,6 +79,10 @@ def tipos_prioritarios_pregunta(pregunta: str) -> list[str]:
     texto = ''.join(c for c in texto if not unicodedata.combining(c))
     texto = re.sub(r'[^a-z0-9]+', ' ', texto)
     terminos = {
+        'dato_relevante': (
+            'dato relevante', 'datos relevantes', 'antecedente', 'alergia',
+            'cirugia', 'medicamento permanente', 'enfermedad cronica',
+        ),
         'consulta': (
             'talla', 'estatura', 'peso', 'temperatura', 'presion', 'pulso',
             'frecuencia cardiaca', 'frecuencia respiratoria', 'saturacion',
@@ -94,6 +102,7 @@ def terminos_busqueda_pregunta(pregunta: str) -> list[str]:
     texto = ''.join(c for c in texto if not unicodedata.combining(c))
     texto = re.sub(r'[^a-z0-9]+', ' ', texto)
     candidatos = {
+        'dato_relevante': ('dato relevante', 'antecedente', 'alergia', 'cirugia', 'medicamento permanente'),
         'talla': ('talla', 'estatura', 'altura'),
         'peso': ('peso',),
         'temperatura': ('temperatura',),
@@ -120,6 +129,7 @@ def tipos_de_documento(documento: dict) -> set[str]:
         'rayos_x': {'rayos_x', 'rayos_x_externo'},
         'recetas': {'receta_enfermeria', 'receta_farmacia'},
         'consulta': {'consulta'},
+        'dato_relevante': {'dato_relevante'},
     }.get(tipo, set())
 
 

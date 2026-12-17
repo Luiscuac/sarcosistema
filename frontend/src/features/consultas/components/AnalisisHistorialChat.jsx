@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { analizarHistorialConsultas, obtenerConversacionesAnalisis } from '../api/consultasApi.js'
+import RespuestaChatFormateada from './RespuestaChatFormateada.jsx'
 
 function rutaFuente(fuente, pacienteId) {
   switch (fuente.tipo) {
+    case 'dato_relevante': return `/consultas/pacientes/${pacienteId}?seccion=relevantes`
     case 'consulta': return `/consultas/${fuente.id}`
     case 'laboratorio': return fuente.solicitud_id
       ? `/consultas/pacientes/${pacienteId}/laboratorio/${fuente.solicitud_id}/informe` : null
@@ -142,7 +144,7 @@ export default function AnalisisHistorialChat({ pacienteId }) {
       {mensajes.map((mensaje, index) => mensaje.role === 'user'
         ? <div className="med-chat-message med-chat-message-user" key={`${index}-${mensaje.content}`}><span className="med-chat-avatar">M</span><p>{mensaje.content}</p></div>
         : mensaje.pendiente ? <div className="med-chat-thinking" role="status" key={mensaje.id}><span className="med-chat-avatar" aria-hidden="true">IA</span>{mensaje.content}</div>
-        : <div className="med-chat-message med-chat-message-assistant" key={`${index}-${mensaje.content}`}><span className="med-chat-avatar" aria-hidden="true">✳</span><div><p>{mensaje.content}</p>{(mensaje.fuentes || mensaje.fuentesGuias?.length > 0) && <div className="med-chat-sources"><strong>Fuentes relevantes incluidas: {mensaje.consultasAnalizadas} de {mensaje.consultasRelevantes} · {mensaje.consultasDisponibles} en el historial</strong>
+        : <div className="med-chat-message med-chat-message-assistant" key={`${index}-${mensaje.content}`}><span className="med-chat-avatar" aria-hidden="true">✳</span><div><RespuestaChatFormateada texto={mensaje.content} />{(mensaje.fuentes || mensaje.fuentesGuias?.length > 0) && <div className="med-chat-sources"><strong>Fuentes relevantes incluidas: {mensaje.consultasAnalizadas} de {mensaje.consultasRelevantes} · {mensaje.consultasDisponibles} en el historial</strong>
           {mensaje.contextoRecortado && <span>El contexto alcanzó su límite; algunas fuentes relevantes quedaron fuera.</span>}
           {(mensaje.fuentes || []).map((fuente) => {
             const destino = rutaFuente(fuente, pacienteId)

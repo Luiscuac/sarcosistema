@@ -21,6 +21,18 @@ def _materializar_documentos(agrupados: dict) -> list[dict]:
     return documentos
 
 
+def _limitar_mensajes(mensajes):
+    limitados = []
+    for mensaje in mensajes or []:
+        if not isinstance(mensaje, dict):
+            continue
+        normalizado = dict(mensaje)
+        contenido = str(normalizado.get('content') or '')
+        normalizado['content'] = contenido[:2000]
+        limitados.append(normalizado)
+    return limitados
+
+
 class SqlAlchemyHistorialClinicoRepository:
     """Read model that brings published records from the clinical modules together."""
 
@@ -43,19 +55,24 @@ class SqlAlchemyHistorialClinicoRepository:
             WHERE paciente_id = :paciente AND usuario_id = :usuario
             ORDER BY actualizado_en DESC, id DESC
         '''), {'paciente': paciente_id, 'usuario': usuario_id})).mappings().all()
-        return [dict(fila) for fila in filas]
+        conversaciones = []
+        for fila in filas:
+            conversacion = dict(fila)
+            conversacion['mensajes'] = _limitar_mensajes(conversacion.get('mensajes'))
+            conversaciones.append(conversacion)
+        return conversaciones
 
     async def obtener_mensajes_conversacion(self, conversacion_id, paciente_id: int, usuario_id: int):
         fila = (await self.db.execute(text('''
             SELECT mensajes FROM public.consulta_chat_conversacion
             WHERE id = :id AND paciente_id = :paciente AND usuario_id = :usuario
         '''), {'id': conversacion_id, 'paciente': paciente_id, 'usuario': usuario_id})).mappings().one_or_none()
-        return fila['mensajes'] if fila else None
+        return _limitar_mensajes(fila['mensajes']) if fila else None
 
     async def guardar_intercambio(self, conversacion_id, paciente_id: int, usuario_id: int,
                                  pregunta: str, respuesta: dict) -> None:
         mensajes = [{'role': 'user', 'content': pregunta}, {
-            'role': 'assistant', 'content': respuesta['respuesta'],
+            'role': 'assistant', 'content': str(respuesta['respuesta'])[:2000],
             'fuentes': respuesta.get('fuentes', []),
             'fuentesGuias': respuesta.get('fuentes_guias', []),
             'consultasAnalizadas': respuesta.get('fuentes_analizadas', 0),
@@ -83,13 +100,49 @@ class SqlAlchemyHistorialClinicoRepository:
         return await self.consultas.obtener_paciente(paciente_id)
 
     async def listar_documentos_historial(self, paciente_id: int) -> list[dict]:
-        documentos = await self._consultas(paciente_id)
+        documentos = await self._datos_relevantes(paciente_id)
+        documentos.extend(await self._consultas(paciente_id))
         documentos.extend(await self._resultados_laboratorio(paciente_id))
         documentos.extend(await self._informes_imagen(paciente_id))
         documentos.extend(await self._informes_externos_radiologia(paciente_id))
         documentos.extend(await self._recetas_enfermeria(paciente_id))
         documentos.extend(await self._recetas_farmacia(paciente_id))
         return sorted(documentos, key=lambda item: (str(item['fecha'] or ''), item['tipo'], item['id']), reverse=True)
+
+    async def _datos_relevantes(self, paciente_id: int) -> list[dict]:
+        paciente = await self.consultas.obtener_paciente(paciente_id)
+        if paciente is None:
+            return []
+
+        datos = paciente.get('datos_relevantes_medico') or {}
+        lineas = []
+        campos = (
+            ('enfermedades_cronicas', 'Enfermedades crónicas'),
+            ('condiciones_cardiacas', 'Problemas del corazón'),
+            ('cirugias', 'Cirugías relevantes'),
+            ('organos_faltantes', 'Órgano o parte ausente'),
+            ('medicamentos_permanentes', 'Medicamentos permanentes'),
+        )
+        for clave, etiqueta in campos:
+            valores = datos.get(clave) or []
+            if valores:
+                lineas.append(f"{etiqueta}: {', '.join(str(valor) for valor in valores)}")
+        alergias = paciente.get('alergias_medicamentos') or []
+        if alergias:
+            lineas.append(f"Alergias a medicamentos: {', '.join(str(valor) for valor in alergias)}")
+        if datos.get('otros'):
+            lineas.append(f"Otros datos clínicos importantes: {datos['otros']}")
+        if not lineas:
+            return []
+        return [{
+            'id': paciente_id,
+            'tipo': 'dato_relevante',
+            'fecha': None,
+            'titulo': 'Datos relevantes del paciente',
+            'referencia': 'Resumen clínico',
+            'motivo': None,
+            'contenido': '\n'.join(lineas),
+        }]
 
     async def _consultas(self, paciente_id: int) -> list[dict]:
         filas = await self.consultas.listar_consultas_para_analisis(paciente_id)

@@ -100,6 +100,14 @@
 .med-chat-avatar { display:grid; flex:0 0 30px; place-items:center; width:30px; height:30px; border-radius:50%; background:#fff; color:var(--brand); font-size:14px; font-weight:700; }
 .med-chat-message-assistant > div { min-width:0; max-width:850px; padding:11px 14px; border:1px solid var(--line); border-radius:3px 14px 14px 14px; background:#fff; }
 .med-chat-message-assistant > div > p { margin:3px 0 0; color:var(--ink); font-size:13px; line-height:1.7; white-space:pre-wrap; overflow-wrap:anywhere; }
+.med-chat-answer { color:var(--ink); font-size:13px; line-height:1.7; overflow-wrap:anywhere; }
+.med-chat-answer h3 { margin:2px 0 10px; color:var(--ink); font-size:16px; line-height:1.35; }
+.med-chat-answer h4 { margin:14px 0 5px; color:var(--brand); font-size:14px; line-height:1.4; }
+.med-chat-answer p { margin:5px 0 9px; white-space:pre-wrap; }
+.med-chat-answer ul, .med-chat-answer ol { margin:5px 0 10px; padding-left:22px; }
+.med-chat-answer li { margin:3px 0; padding-left:2px; }
+.med-chat-answer li::marker { color:var(--brand); }
+.med-chat-answer strong { color:var(--ink); font-weight:750; }
 .med-chat-sources { display:grid; gap:5px; margin-top:12px; padding:10px 12px; border-left:2px solid var(--brand-line); color:var(--muted); font-size:11px; }
 .med-chat-sources strong { color:var(--brand); font-size:11px; }
 .med-chat-sources > span { overflow-wrap:anywhere; }

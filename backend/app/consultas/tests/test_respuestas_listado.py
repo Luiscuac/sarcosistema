@@ -3,7 +3,135 @@ import pytest
 from app.consultas.application.use_cases.analizar_historial import (
     AnalizarHistorial,
     _cita_guia,
+    _es_pedido_resumen_general,
+    _texto_legible,
+    _cantidad_consultas_pedida,
 )
+from app.consultas.infrastructure.persistence.historial_clinico_repository import _limitar_mensajes
+
+
+def test_mensajes_historial_no_superan_limite_pydantic():
+    mensajes = [{
+        'role': 'assistant',
+        'content': 'x' * 2500,
+    }]
+
+    limitados = _limitar_mensajes(mensajes)
+
+    assert len(limitados[0]['content']) == 2000
+
+
+@pytest.mark.parametrize(
+    'pregunta',
+    [
+        'hazme un resumem',
+        'hazme un resumen',
+        'dame un resumen general del historial',
+        'resume el historial completo',
+    ],
+)
+def test_detecta_resumen_general_con_variantes_y_tildes(pregunta):
+    assert _es_pedido_resumen_general(pregunta)
+
+
+@pytest.mark.parametrize(
+    'pregunta',
+    [
+        'hazme un resumen de ecografía',
+        'dame un resumen de laboratorio',
+        'resume las consultas',
+        'resume las recetas',
+        'hazme un resumen de Rayos X',
+    ],
+)
+def test_resumen_por_area_no_se_confunde_con_resumen_general(pregunta):
+    assert not _es_pedido_resumen_general(pregunta)
+
+
+@pytest.mark.parametrize(
+    'pregunta',
+    [
+        'solo dime la talla',
+        '¿Qué raro encuentras aquí?',
+        '¿Qué tan elevada está la glucosa?',
+        'Lista las ecografías realizadas',
+    ],
+)
+def test_consultas_especificas_no_se_consideran_resumen_general(pregunta):
+    assert not _es_pedido_resumen_general(pregunta)
+
+
+@pytest.mark.asyncio
+async def test_resumen_general_se_divide_por_areas_sin_llamar_al_modelo():
+    documentos = [
+        {
+            'id': 1,
+            'tipo': 'dato_relevante',
+            'fecha': None,
+            'titulo': 'Datos relevantes del paciente',
+            'referencia': 'Resumen clínico',
+            'contenido': 'Alergias a medicamentos: Penicilina',
+        },
+        {
+            'id': 2,
+            'tipo': 'consulta',
+            'fecha': '2026-12-10',
+            'titulo': 'Consulta médica',
+            'referencia': 'Consulta #2',
+            'contenido': 'diagnostico_principal: infección respiratoria',
+        },
+        {
+            'id': 3,
+            'tipo': 'laboratorio',
+            'fecha': '2026-12-11',
+            'titulo': 'Laboratorio · Hemograma',
+            'referencia': 'LAB-3',
+            'contenido': 'Hemoglobina: 13 g/dL',
+        },
+    ]
+
+    class Repositorio:
+        async def obtener_paciente(self, paciente_id):
+            return {'id': paciente_id}
+
+        async def listar_documentos_historial(self, paciente_id):
+            return documentos
+
+    class AnalizadorNoDebeUsarse:
+        async def interpretar_pregunta_historial(self, pregunta, conversacion):
+            raise AssertionError('El resumen general no debe depender del modelo')
+
+    resultado = await AnalizarHistorial(
+        Repositorio(),
+        lambda: AnalizadorNoDebeUsarse(),
+    ).ejecutar(1, 'Dame un resumen general del historial', [])
+
+    assert 'Datos relevantes:' in resultado['respuesta']
+    assert 'Consultas médicas:' in resultado['respuesta']
+    assert 'Laboratorio:' in resultado['respuesta']
+    assert 'Ecografías: No hay informes registrados.' in resultado['respuesta']
+    assert 'Hemoglobina: 13 g/dL' in resultado['respuesta']
+    assert len(resultado['fuentes']) == 3
+
+
+def test_convierte_json_de_respuesta_a_texto_legible():
+    texto = '{"respuesta":"Las consultas muestran mejoría.","evaluacion":"Sin alertas"}'
+
+    resultado = _texto_legible(texto)
+
+    assert resultado == 'Las consultas muestran mejoría.'
+
+
+@pytest.mark.parametrize(
+    'pregunta,cantidad',
+    [
+        ('resume las últimas dos consultas', 2),
+        ('resumen de las últimas 3 consultas', 3),
+        ('solo las dos consultas recientes', 2),
+    ],
+)
+def test_detecta_cantidad_de_consultas_recientes(pregunta, cantidad):
+    assert _cantidad_consultas_pedida(pregunta) == cantidad
 
 
 def test_cita_guia_queda_como_extracto_textual():

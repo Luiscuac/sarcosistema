@@ -6,6 +6,97 @@ from app.consultas.infrastructure.ia.prompt import crear_prompt_historial
 
 
 @pytest.mark.asyncio
+async def test_datos_relevantes_se_incluyen_en_el_analisis():
+    documentos = [{
+        'id': 8,
+        'tipo': 'dato_relevante',
+        'fecha': None,
+        'titulo': 'Datos relevantes del paciente',
+        'referencia': 'Resumen clínico',
+        'contenido': (
+            'Enfermedades crónicas: Diabetes, Hipertensión\n'
+            'Alergias a medicamentos: Penicilina'
+        ),
+    }]
+
+    class Repositorio:
+        async def obtener_paciente(self, paciente_id):
+            return {'id': paciente_id}
+
+        async def listar_documentos_historial(self, paciente_id):
+            return documentos
+
+    class Analizador:
+        modelo = 'modelo-ficticio'
+
+        async def interpretar_pregunta_historial(self, pregunta, conversacion):
+            return type('Intencion', (), {
+                'areas': ['dato_relevante'], 'terminos_busqueda': ['alergia']
+            })()
+
+        async def seleccionar_fuentes_historial(
+            self, candidatos, pregunta, conversacion, pistas_busqueda=''
+        ):
+            assert 'dato_relevante:8' in candidatos
+            return type('Seleccion', (), {'claves': ['dato_relevante:8']})()
+
+        async def analizar_historial(self, contexto, pregunta, conversacion):
+            assert 'Penicilina' in contexto
+            return type('Respuesta', (), {
+                'respuesta': 'El resumen registra alergia a penicilina.'
+            })()
+
+    resultado = await AnalizarHistorial(
+        Repositorio(), lambda: Analizador()
+    ).ejecutar(8, '¿Tiene alergias medicamentosas?', [])
+
+    assert resultado['fuentes'][0]['tipo'] == 'dato_relevante'
+    assert resultado['fuentes'][0]['extracto'].startswith('Enfermedades crónicas')
+
+
+@pytest.mark.asyncio
+async def test_datos_relevantes_se_agregan_a_cualquier_analisis_no_listado():
+    documentos = [{
+        'id': 8,
+        'tipo': 'dato_relevante',
+        'fecha': None,
+        'titulo': 'Datos relevantes del paciente',
+        'referencia': 'Resumen clínico',
+        'contenido': 'Alergias a medicamentos: Alergia a las nueces',
+    }]
+
+    class Repositorio:
+        async def obtener_paciente(self, paciente_id):
+            return {'id': paciente_id}
+
+        async def listar_documentos_historial(self, paciente_id):
+            return documentos
+
+    class Analizador:
+        modelo = 'modelo-ficticio'
+
+        async def interpretar_pregunta_historial(self, pregunta, conversacion):
+            return type('Intencion', (), {
+                'areas': [], 'terminos_busqueda': []
+            })()
+
+        async def seleccionar_fuentes_historial(
+            self, candidatos, pregunta, conversacion, pistas_busqueda=''
+        ):
+            return type('Seleccion', (), {'claves': []})()
+
+        async def analizar_historial(self, contexto, pregunta, conversacion):
+            assert 'Alergia a las nueces' in contexto
+            return type('Respuesta', (), {'respuesta': 'Se registran alergias relevantes.'})()
+
+    resultado = await AnalizarHistorial(
+        Repositorio(), lambda: Analizador()
+    ).ejecutar(8, '¿Cómo debe considerarse el paciente?', [])
+
+    assert resultado['fuentes'][0]['tipo'] == 'dato_relevante'
+
+
+@pytest.mark.asyncio
 async def test_intencion_ia_prioriza_laboratorio_aunque_pregunta_tenga_abreviacion():
     documentos = [
         {'id': 1, 'tipo': 'consulta', 'fecha': '2026-12-14', 'titulo': 'Consulta', 'contenido': 'x' * 80},
