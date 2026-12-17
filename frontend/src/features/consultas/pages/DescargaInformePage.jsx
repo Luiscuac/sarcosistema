@@ -1,108 +1,45 @@
 import { useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { jsPDF } from 'jspdf'
-import QRCode from 'qrcode'
 import Boton from '../../../shared/ui/Boton.jsx'
 import { obtenerInformePermanente } from '../../../shared/api/informesApi.js'
-import { grupos } from '../utils/formulario.js'
+import { grupos, calcularImc } from '../utils/formulario.js'
+import { formatearFecha, formatearFechaHora } from '../../../shared/utils/formatearFecha.js'
+import { InformeLaboratorioDocumento } from '../../laboratorio/pages/InformeSolicitudPage.jsx'
+import InformeEcografiaDocumento from '../../ecografia/components/InformeEcografiaDocumento.jsx'
+import { iniciarDatos } from '../../ecografia/informe.js'
+import '../../laboratorio/pages/informe-solicitud.css'
+import '../../ecografia/pages/ecografia.css'
+import '../../consultas/pages/consultas.css'
 import '../components/compartir-informe.css'
 
-function crearPdf(tipo, informe, qrImagen) {
-  const pdf = new jsPDF({ unit: 'mm', format: 'a4' })
-  const margen = 18
-  let ancho = 140
-  let y = 20
-  const asegurarEspacio = alto => {
-    if (y + alto > 278) { pdf.addPage(); y = 20 }
-  }
-  const escribir = (texto, { tamano = 10, negrita = false, espacio = 1.5 } = {}) => {
-    pdf.setFont('helvetica', negrita ? 'bold' : 'normal')
-    pdf.setFontSize(tamano)
-    const lineas = pdf.splitTextToSize(String(texto ?? ''), ancho)
-    asegurarEspacio(lineas.length * 5 + espacio)
-    pdf.text(lineas, margen, y)
-    y += lineas.length * 5 + espacio
-  }
-  const titulo = { laboratorio: 'INFORME DE LABORATORIO', ecografia: 'INFORME DE ECOGRAFÍA', receta: 'RECETA MÉDICA' }[tipo]
-    || 'INFORME DE CONSULTA MÉDICA'
-  escribir('CENTRO DE SALUD INTEGRAL SARCOBAMBA', { tamano: 12, negrita: true, espacio: 2 })
-  escribir(titulo, { tamano: 15, negrita: true, espacio: 4 })
-  pdf.addImage(qrImagen, 'PNG', 166, 10, 26, 26)
-  y = Math.max(y, 45)
-  ancho = 174
+function DocumentoConsulta({ informe }) {
+  const imc = calcularImc(informe.peso_kg ?? '', informe.talla_cm ?? '')
+  return <section className="med-panel med-detail informe-descarga-documento">
+    <div className="med-metadata"><span>Atención: <strong>{formatearFechaHora(informe.fecha_hora_inicio)}</strong></span><span>Médico: <strong>{informe.medico_nombre}</strong></span><span>Consulta N.º {informe.id} · {informe.estado}</span></div>
+    {grupos.map(grupo => <div className="med-detail-section" key={grupo.titulo}><h2>{grupo.titulo}</h2><dl>{grupo.campos.map(([campo, etiqueta]) => <div key={campo}><dt>{etiqueta.replace(' *', '')}</dt><dd>{informe[campo] ?? 'No registrado'}</dd></div>)}{grupo.numerico && <div><dt>IMC calculado</dt><dd>{imc ?? 'No registrado'}</dd></div>}</dl></div>)}
+  </section>
+}
 
-  if (tipo === 'consulta') {
-    escribir(`Consulta N.º ${informe.id} · ${informe.estado}`, { negrita: true })
-    escribir(`Fecha: ${informe.fecha_hora_inicio || 'No registrada'}`)
-    escribir(`Paciente: ${informe.paciente?.nombre_completo || 'No registrado'}`)
-    escribir(`Historia clínica: ${informe.paciente?.historia_clinica || 'No registrada'}`)
-    escribir(`Documento: ${informe.paciente?.numero_documento || 'No registrado'}`)
-    escribir(`Médico: ${informe.medico_nombre || 'No registrado'}`, { espacio: 4 })
-    for (const grupo of grupos) {
-      escribir(grupo.titulo, { tamano: 12, negrita: true, espacio: 2 })
-      for (const [campo, etiqueta] of grupo.campos) {
-        escribir(`${etiqueta.replace(' *', '')}: ${informe[campo] ?? 'No registrado'}`)
-      }
-      if (grupo.numerico) {
-        const peso = Number(informe.peso_kg)
-        const talla = Number(informe.talla_cm) / 100
-        const imc = peso > 0 && talla > 0 ? Math.round(peso / (talla * talla) * 10) / 10 : null
-        escribir(`IMC calculado: ${imc ?? 'No registrado'}`, { espacio: 4 })
-      }
-    }
-  } else if (tipo === 'laboratorio') {
-    escribir(`Referencia: ${informe.referencia}`)
-    escribir(`Paciente: ${informe.paciente_nombre}`)
-    escribir(`Documento: ${informe.paciente_documento || 'No registrado'}`)
-    escribir(`Fecha de solicitud: ${informe.fecha_solicitud}`)
-    escribir(`Médico solicitante: ${informe.medico_solicitante_nombre || 'No registrado'}`, { espacio: 4 })
-    for (const resultado of informe.resultados || []) {
-      escribir(`${resultado.nombre} · ${resultado.referencia}`, { tamano: 12, negrita: true, espacio: 2 })
-      for (const parametro of resultado.parametros || []) {
-        const referencia = parametro.rango_referencia ? ` · Referencia: ${parametro.rango_referencia}` : ''
-        escribir(`${parametro.nombre}: ${parametro.valor}${parametro.unidad ? ` ${parametro.unidad}` : ''}${referencia}`)
-      }
-      if (resultado.observaciones) escribir(`Observaciones: ${resultado.observaciones}`)
-      escribir(`Autorizó: ${resultado.responsable_publicacion || 'No registrado'}`, { espacio: 3 })
-    }
-    for (const estudio of informe.estudios_no_realizados || []) {
-      escribir(`${estudio.nombre}: no realizado (${estudio.motivo})`)
-      if (estudio.descripcion) escribir(estudio.descripcion)
-    }
-  } else if (tipo === 'ecografia') {
-    escribir(`Paciente: ${informe.paciente_nombre}`)
-    escribir(`Historia clínica: ${informe.historia_clinica || 'No registrada'}`)
-    escribir(`Estudio: ${informe.tipo_estudio_nombre}`)
-    escribir(`Referencia: ${informe.referencia}`)
-    escribir(`Fecha: ${informe.fecha_solicitud || informe.informe.fecha_hora_publicacion}`, { espacio: 4 })
-    const datos = informe.informe.datos_ecografia
-    if (datos) {
-      if (datos.zona) escribir(`Zona estudiada: ${datos.zona}`)
-      for (const [organo, texto] of Object.entries(datos.evaluaciones || {})) escribir(`${organo}: ${texto}`)
-      if (datos.observaciones) escribir(`Observaciones: ${datos.observaciones}`)
-      escribir('CONCLUSIÓN', { tamano: 12, negrita: true, espacio: 2 })
-      escribir(datos.conclusion || 'No registrada.')
-    } else {
-      escribir(informe.informe.descripcion_texto || 'El informe no tiene texto registrado.')
-    }
-    escribir(`Médico solicitante: ${informe.medico_solicitante || 'No registrado'}`, { espacio: 4 })
-  } else {
-    escribir(`Receta: ${informe.numero_receta || `#${informe.id}`}`)
-    escribir(`Paciente: ${informe.paciente}`)
-    escribir(`Historia clínica: ${informe.historia_clinica || 'No registrada'}`)
-    escribir(`Fecha: ${informe.publicado_en || informe.fecha}`)
-    escribir(`Médico prescriptor: ${informe.prescriptor || 'No indicado'}`)
-    escribir(`Diagnóstico: ${informe.diagnostico_principal || 'No indicado'}`, { espacio: 4 })
-    escribir('Medicamentos prescritos', { tamano: 12, negrita: true, espacio: 2 })
-    for (const medicamento of informe.medicamentos || []) {
-      escribir(`${medicamento.nombre_generico} · ${medicamento.forma_concentracion}`, { negrita: true })
-      escribir(medicamento.indicaciones || 'Sin indicaciones')
-      escribir(`Cantidad: ${medicamento.cantidad_recetada || 'No especificada'}`, { espacio: 3 })
-    }
-  }
-
-  const nombre = tipo === 'receta' ? `receta-${informe.id}` : `${tipo}-${informe.referencia || informe.id}`
-  pdf.save(`${nombre.replace(/[^\w.-]+/g, '_')}.pdf`)
+function DocumentoReceta({ informe }) {
+  return <article className="informe-descarga-documento">
+    <header className="med-history-report-header">
+      <div><p className="med-eyebrow">INFORME DE RECETA</p><h2>{informe.numero_receta || `Receta #${informe.id}`}</h2><p>Emitida el {formatearFecha(informe.publicado_en || informe.fecha)}</p></div>
+    </header>
+    <div className="med-history-report">
+      <dl className="med-report-meta">
+        <div><dt>Paciente</dt><dd>{informe.paciente}</dd></div>
+        <div><dt>Historia clínica</dt><dd>{informe.historia_clinica || 'No registrada'}</dd></div>
+        <div><dt>Médico prescriptor</dt><dd>{informe.prescriptor || 'No indicado'}</dd></div>
+      </dl>
+      <section className="med-report-section"><h3>Diagnóstico</h3><p>{informe.diagnostico_principal || 'No indicado'}</p></section>
+      <section className="med-report-section"><h3>Medicamentos prescritos <span>{informe.medicamentos?.length || 0}</span></h3>
+        <ol className="med-report-medications">{(informe.medicamentos || []).map((medicamento, indice) => <li key={indice}>
+          <header><strong>{medicamento.nombre_generico}</strong><span>{medicamento.forma_concentracion}</span></header>
+          <p>{medicamento.indicaciones}</p><footer>Cantidad recetada: <strong>{medicamento.cantidad_recetada || 'No especificada'}</strong></footer>
+        </li>)}</ol>
+      </section>
+    </div>
+  </article>
 }
 
 export default function DescargaInformePage() {
@@ -116,11 +53,9 @@ export default function DescargaInformePage() {
     if (iniciado.current) return
     iniciado.current = true
     obtenerInformePermanente(token)
-      .then(async resultado => {
+      .then(resultado => {
         setDocumento(resultado)
-        const qr = await QRCode.toDataURL(window.location.href, { errorCorrectionLevel: 'M', margin: 1, width: 240 })
-        crearPdf(resultado.tipo, resultado.informe, qr)
-        setEstado('El informe está listo. Si la descarga no comenzó automáticamente, pulsa el botón.')
+        setEstado('El informe está listo.')
       })
       .catch(() => {
         setError(true)
@@ -128,12 +63,24 @@ export default function DescargaInformePage() {
       })
   }, [token])
 
+  let contenido = null
+  if (documento?.tipo === 'laboratorio') contenido = <InformeLaboratorioDocumento informe={documento.informe} />
+  if (documento?.tipo === 'ecografia') {
+    const estudio = documento.informe
+    contenido = <InformeEcografiaDocumento estudio={estudio} datos={iniciarDatos(estudio)}
+      guardados={[]} archivos={[]} publicado documentoRef={null} />
+  }
+  if (documento?.tipo === 'consulta') contenido = <>
+    <div className="med-heading informe-descarga-cabecera"><div><p className="med-eyebrow">HISTORIA CLÍNICA</p><h1>Detalle de consulta</h1><p>Registro histórico · {formatearFecha(documento.informe.fecha_hora_inicio)}</p></div></div>
+    <dl className="med-patient"><div><dt>Paciente</dt><dd>{documento.informe.paciente?.nombre_completo || 'No registrado'}</dd></div><div><dt>Historia clínica</dt><dd>{documento.informe.paciente?.historia_clinica || 'No registrada'}</dd></div><div><dt>Documento</dt><dd>{documento.informe.paciente?.numero_documento || 'No registrado'}</dd></div></dl>
+    <DocumentoConsulta informe={documento.informe} />
+  </>
+  if (documento?.tipo === 'receta') contenido = <DocumentoReceta informe={documento.informe} />
+
   return <main className="consulta-descarga-publica">
-    <section><h1>Descarga de informe</h1><p role={error ? 'alert' : 'status'}>{estado}</p>
-      {documento && <Boton onClick={async () => {
-        const qr = await QRCode.toDataURL(window.location.href, { errorCorrectionLevel: 'M', margin: 1, width: 240 })
-        crearPdf(documento.tipo, documento.informe, qr)
-      }}>Descargar PDF</Boton>}
-    </section>
+    <div className="informe-descarga-controles"><h1>Descarga de informe</h1><p role={error ? 'alert' : 'status'}>{estado}</p>
+      {documento && <Boton onClick={() => window.print()}>Imprimir o guardar PDF</Boton>}
+    </div>
+    {contenido}
   </main>
 }

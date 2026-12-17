@@ -76,7 +76,7 @@ function ResumenCopiable({ informe }) {
   </section>
 }
 
-function Informe({ informe }) {
+export function InformeLaboratorioDocumento({ informe }) {
   const areas = agruparInformePorArea(informe.resultados)
   const edad = describirEdad(informe.paciente_fecha_nacimiento)
   const sexo = informe.paciente_sexo ? nombreSexo(informe.paciente_sexo) : null
@@ -142,7 +142,7 @@ export default function InformeSolicitudPage({ usuario, logout, modoMedico = fal
       ? 'El informe final estará disponible cuando todos los estudios estén publicados o cerrados como no realizados.'
       : error?.response?.status === 404 ? 'El informe no está disponible.' : 'No se pudo cargar el informe.'}</p>}
     {informe && <ResumenCopiable informe={informe} />}
-    {informe && <Informe informe={informe} />}
+    {informe && <InformeLaboratorioDocumento informe={informe} />}
   </>
 
   if (modoMedico) return <section className="lab-report-page">{contenido}</section>
